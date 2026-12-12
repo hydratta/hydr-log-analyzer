@@ -63,6 +63,8 @@
  * @property {number} pitstops
  * @property {Aids} aids
  * @property {Lap[]} laps
+ * @property {number|null} finishTime  - tempo oficial de chegada (segundos), só em corridas terminadas
+ * @property {number|null} lastLapEnd  - horário da sessão em que a última volta terminou (estimativa quando não há finishTime)
  */
 
 /**
@@ -75,6 +77,7 @@
  * @property {number} pos
  * @property {boolean} pit        - normalizado de '0'/'1'
  * @property {number|null} fuel   - fração 0..1 ou null
+ * @property {'player'|'ai'|'mixed'|'unknown'} control - quem pilotou a volta; 'ai' e 'mixed' não contam para recordes
  */
 
 /**

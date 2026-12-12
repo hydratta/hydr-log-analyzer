@@ -8,6 +8,7 @@ import { detectSessionEvents, sessionIsEmpty } from '../core/achievements.js';
 import { state } from '../state.js';
 import { text } from '../utils/dom.js';
 import { esc, fmtDateTime, fmtRaceClock } from '../utils/format.js';
+import { OfficialResults } from './official.js';
 import { openCompareModal } from './modals/compare.js';
 import { openSummaryModal } from './modals/summary.js';
 import { renderSessionComparison } from './session-comparison.js';
@@ -235,8 +236,8 @@ export function renderSessionPanel(s, fileIdx, si, meta){
   officialBtn.style.background = 'var(--card2)';
   officialBtn.style.color = 'var(--accent2)';
   officialBtn.style.borderColor = 'var(--border)';
-  officialBtn.innerHTML = '🏁 Resultados Oficiais';
-  officialBtn.onclick = ()=> openOfficialResults(s);
+  officialBtn.innerHTML = '🏁 Simulador de Grid';
+  officialBtn.onclick = ()=> OfficialResults.open(s);
   btnRow.appendChild(officialBtn);
 
   box.appendChild(btnRow);

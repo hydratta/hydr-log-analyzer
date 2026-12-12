@@ -12,6 +12,7 @@ export const OfficialResults = (function() {
   let currentSession = null;
   let baseDrivers = [];
   let penalties = [];
+  let timeSource = 'official'; // 'official' (FinishTime do rFactor) ou 'estimated' (fim da última volta)
   
   // Configuração Padrão de Pontos (F1)
   let pointsConfig = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -68,20 +69,34 @@ export const OfficialResults = (function() {
     // Extrair dados base para manipulação segura (Cópia profunda leve)
     baseDrivers = session.drivers
       .filter(d => !isSupportDriver(d) && !/dnf|dq|dsq/i.test(d.status || ''))
-      .map(d => {
-        const totalTime = d.laps.map(parseLapSeconds).filter(t => t !== null).reduce((a,b)=>a+b, 0);
-        return {
-          name: d.name,
-          originalPos: d.position,
-          originalTime: totalTime || 999999,
-          bestLap: parseFloat(d.bestLap) || 999999,
-          status: d.status,
-          isFastestLap: false
-        };
-      });
+      .map(d => ({
+        name: d.name,
+        originalPos: d.position,
+        finishTime: (d.finishTime !== undefined) ? d.finishTime : null,
+        lastLapEnd: (d.lastLapEnd !== undefined) ? d.lastLapEnd : null,
+        lapsCount: parseInt(d.lapsCount, 10) || d.laps.length,
+        bestLap: parseFloat(d.bestLap) || 999999,
+        status: d.status,
+        isFastestLap: false
+      }));
+
+    // Fonte do tempo usada nas comparações (uma só para a sessão inteira, para não misturar unidades):
+    // - todos com FinishTime -> tempo oficial do rFactor (exibido na tabela);
+    // - senão -> fim da última volta (horário da sessão), só para comparar; a tabela não mostra tempo.
+    timeSource = baseDrivers.length && baseDrivers.every(d => d.finishTime !== null) ? 'official' : 'estimated';
+    baseDrivers.forEach(d => {
+      d.originalTime = timeSource === 'official' ? d.finishTime : null;
+      d.compareTime = timeSource === 'official' ? d.finishTime : d.lastLapEnd;
+    });
+    const note = document.getElementById('officialTimeNote');
+    if (note) {
+      note.textContent = timeSource === 'official'
+        ? 'Tempos oficiais de chegada registrados pelo rFactor.'
+        : 'Este log não tem tempo oficial de chegada (corrida não terminada ou sem dados). A punição de tempo usa o horário da última volta como estimativa.';
+    }
 
     // Preencher select de pilotos
-    driverSelect.innerHTML = baseDrivers.map(d => `<option value="${d.name}">${d.name} (P${d.originalPos})</option>`).join('');
+    driverSelect.innerHTML = baseDrivers.map(d => `<option value="${esc(d.name)}">${esc(d.name)} (P${d.originalPos})</option>`).join('');
     
     // Resetar estado
     typeSelect.value = 'time';
@@ -132,7 +147,7 @@ export const OfficialResults = (function() {
       return `
         <div class="official-penalty-item">
           <span><b>${esc(p.driver)}</b>: ${typeStr}</span>
-          <button data-remove-penalty="${p.id}" title="Remover Punição">✕</button>
+          <button data-remove-penalty="${p.id}" title="Remover punição" aria-label="Remover punição de ${esc(p.driver)}">✕</button>
         </div>
       `;
     }).join('');
@@ -142,83 +157,95 @@ export const OfficialResults = (function() {
   }
 
   function calculateResults() {
-    // 1. Aplicar punições de tempo e posição
-    let workingData = baseDrivers.map(d => {
+    // 1. Ordem base: posição oficial registrada pelo rFactor (<Position>)
+    const byOfficial = baseDrivers.slice().sort((a, b) => (a.originalPos || 9999) - (b.originalPos || 9999));
+
+    // 2. Aplicar punições de tempo e de posição
+    const rows = byOfficial.map(d => {
       let timePen = 0;
       let posPen = 0;
-      
       penalties.filter(p => p.driver === d.name).forEach(p => {
         if (p.type === 'time') timePen += p.value;
         if (p.type === 'pos') posPen += p.value;
       });
-
       return {
         ...d,
         timePenalty: timePen,
         posPenalty: posPen,
-        finalTime: d.originalTime + timePen,
+        finalTime: d.originalTime !== null ? d.originalTime + timePen : null,
+        finalCompare: d.compareTime !== null ? d.compareTime + timePen : null,
         finalPos: 0,
         points: 0
       };
     });
 
-    // 2. Encontrar a volta mais rápida (se o ponto extra estiver ativo)
-    if (fastestLapPoint) {
-      workingData.sort((a,b) => a.bestLap - b.bestLap);
-      if (workingData.length > 0) workingData[0].isFastestLap = true;
+    // 3. Volta mais rápida (se o ponto extra estiver ativo)
+    if (fastestLapPoint && rows.length) {
+      const fl = rows.slice().sort((a,b) => a.bestLap - b.bestLap)[0];
+      fl.isFastestLap = true;
     }
 
-    // 3. Ordenar por tempo final (quem tem menos tempo, está na frente)
-    // Obs: Para simplificar e manter a lógica de corrida, ordenamos primeiro pelo Tempo Final.
-    workingData.sort((a, b) => a.finalTime - b.finalTime);
-
-    // 4. Aplicar punições de posição (quem perde posição, desce no grid)
-    // Para isso, separamos quem tem punição de quem não tem.
-    // Uma forma simples é ordenar por: (Posição Original) + (Punição de Posição).
-    // Mas como o tempo também altera a posição, faremos uma classificação combinada.
-    // O mais seguro: recalcular baseado no tempo, e então empurrar quem levou posPenalty pra baixo.
-    
-    // Vamos criar um "score de ordenação" que prioriza o tempo, mas puxa o piloto pra trás baseado na punição de posição.
-    let sortedByTime = workingData.slice().sort((a, b) => a.finalTime - b.finalTime);
-    
-    // Aplicar o deslocamento de posição
-    let finalRanking = [];
-    let pool = sortedByTime.slice();
-
-    while (pool.length > 0) {
-      // Pega o primeiro do pool de tempo
-      let nextDriver = pool.shift();
-      
-      if (nextDriver.posPenalty > 0) {
-        // Se ele tem que perder posições, ele é inserido X lugares mais pra baixo (se houver gente)
-        const insertIndex = Math.min(finalRanking.length + nextDriver.posPenalty, finalRanking.length);
-        finalRanking.splice(insertIndex, 0, nextDriver);
-      } else {
-        // Se não tem punição de posição, ele entra na fila normal (no fim do que já foi processado)
-        // No entanto, precisamos garantir que ele não passe quem sofreu punição de posição que está logo atrás.
-        // A forma mais correta de F1: Time penalty altera o tempo. Position penalty altera a posição final.
-        finalRanking.push(nextDriver);
+    // 4. Punição de tempo: troca dois pilotos vizinhos só quando a diferença de tempo
+    //    fica invertida e os dois têm o mesmo número de voltas (pilotos com voltas a menos
+    //    já estão atrás pelo regulamento, então não são reordenados por tempo).
+    // Só o piloto punido pode descer: ele passa para trás de quem tem tempo menor que o dele
+    // (mesmo número de voltas). Os demais mantêm a ordem oficial.
+    const order = rows.slice();
+    const penalized = rows.filter(d => d.timePenalty > 0);
+    penalized.forEach(d => {
+      const idx = order.indexOf(d);
+      let j = idx + 1;
+      while (j < order.length && order[j].lapsCount === d.lapsCount
+             && d.finalCompare !== null && order[j].finalCompare !== null
+             && order[j].finalCompare < d.finalCompare) {
+        j++;
       }
-    }
+      const passed = j - (idx + 1);
+      if (passed > 0) {
+        order.splice(idx, 1);
+        order.splice(idx + passed, 0, d);
+      }
+    });
 
-    // Recalcular posições finais com base na lista final
-    finalRanking.forEach((d, idx) => {
+    // 5. Punição de posição: desce o piloto o número de posições indicado (limitado ao fim da lista)
+    const ranking = order.slice();
+    ranking.filter(d => d.posPenalty > 0).forEach(d => {
+      const idx = ranking.indexOf(d);
+      ranking.splice(idx, 1);
+      const newIdx = Math.min(idx + d.posPenalty, ranking.length);
+      ranking.splice(newIdx, 0, d);
+    });
+
+    // 6. Posições finais e pontos
+    ranking.forEach((d, idx) => {
       d.finalPos = idx + 1;
-      
-      // Calcular pontos
       let pts = pointsConfig[d.finalPos - 1] || 0;
-      if (d.isFastestLap && d.finalPos <= 10 && fastestLapPoint) { // Regra padrão: VL point se estiver no Top 10
+      if (d.isFastestLap && d.finalPos <= 10 && fastestLapPoint) { // VL vale ponto se estiver no Top 10
         pts += 1;
       }
       d.points = pts;
     });
 
-    return finalRanking;
+    return ranking;
+  }
+
+  /* Célula "Oficial → Simulado": seta, sinal e texto para leitor de tela (não depende só de cor) */
+  function changeCell(d) {
+    const orig = d.originalPos;
+    if (!orig || orig >= 9999) return `<span class="small">—</span> → <b>P${d.finalPos}</b>`;
+    const delta = orig - d.finalPos;
+    let mark, color, word;
+    if (delta > 0)      { mark = `▲${delta}`; color = 'var(--green)';  word = `subiu ${delta} posi${delta > 1 ? "ções" : "ção"}`; }
+    else if (delta < 0) { mark = `▼${-delta}`; color = 'var(--danger)'; word = `caiu ${-delta} posi${-delta > 1 ? "ções" : "ção"}`; }
+    else                { mark = '=';          color = 'var(--muted)';  word = 'manteve a posição'; }
+    return `<span style="color:var(--muted);">P${orig}</span> <span aria-hidden="true">→</span> <b>P${d.finalPos}</b> ` +
+      `<span style="color:${color};font-weight:700;" aria-hidden="true">${mark}</span>` +
+      `<span class="sr-only">, de P${orig} para P${d.finalPos}: ${word}</span>`;
   }
 
   function renderTable() {
     const results = calculateResults();
-    
+
     resultsBody.innerHTML = results.map(d => {
       let penStr = [];
       if (d.timePenalty > 0) penStr.push(`<span style="color:var(--danger)">+${d.timePenalty}s</span>`);
@@ -226,15 +253,14 @@ export const OfficialResults = (function() {
       if (d.isFastestLap && fastestLapPoint) penStr.push(`<span style="color:var(--purple)">⭐ VL</span>`);
 
       const posClass = d.finalPos === 1 ? 'p1' : (d.finalPos === 2 ? 'p2' : (d.finalPos === 3 ? 'p3' : ''));
-      const originalTimeStr = d.originalTime < 999999 ? fmtLapTime(d.originalTime) : 'DNF';
-      const finalTimeStr = d.finalTime < 999999 ? fmtLapTime(d.finalTime) : 'DNF';
+      const finalTimeStr = d.finalTime !== null ? fmtLapTime(d.finalTime) : '<span class="small" title="Sem tempo oficial de chegada neste log">—</span>';
+      const changed = (d.originalPos !== d.finalPos) || d.timePenalty > 0 || d.posPenalty > 0;
 
       return `
-        <tr>
+        <tr class="${changed ? 'changed' : ''}">
           <td><span class="pos-badge ${posClass}">${d.finalPos}</span></td>
           <td><b>${esc(d.name)}</b></td>
-          <td style="color:var(--muted);">P${d.originalPos}</td>
-          <td>${originalTimeStr}</td>
+          <td>${changeCell(d)}</td>
           <td>${penStr.length ? penStr.join(' · ') : '<span class="small">-</span>'}</td>
           <td><b>${finalTimeStr}</b></td>
           <td><span class="official-points-highlight">${d.points}</span></td>
@@ -247,6 +273,8 @@ export const OfficialResults = (function() {
   init();
   return {
     open: open,
+    close: close,
+    isOpen: () => overlay.classList.contains('open'),
     removePenalty: removePenalty
   };
 })();

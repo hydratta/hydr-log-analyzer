@@ -32,7 +32,7 @@ export function renderFastestLapsLists(s){
     const tb1 = document.createElement('tbody');
     top20.forEach((r,i)=>{
       const gap = i===0 ? '-' : '+'+(r.time-fastest).toFixed(3);
-      tb1.innerHTML += `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`;
+      tb1.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`);
     });
     t1.appendChild(tb1); card1.appendChild(t1);
   }
@@ -52,7 +52,7 @@ export function renderFastestLapsLists(s){
     const tb2 = document.createElement('tbody');
     perDriver.forEach((r,i)=>{
       const gap = i===0 ? '-' : '+'+(r.time-fastest2).toFixed(3);
-      tb2.innerHTML += `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`;
+      tb2.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`);
     });
     t2.appendChild(tb2); card2.appendChild(t2);
   }

@@ -20,9 +20,17 @@ export function detectGame(text, fileName){
  * Lê o arquivo, detecta o jogo e devolve o log normalizado (ver js/models.js).
  * Lança erro claro se nenhum parser reconhecer o arquivo.
  */
+/**
+ * Lê o arquivo, detecta o jogo e devolve o log normalizado.
+ * A detecção usa uma leitura UTF-8 tolerante (as tags são ASCII). Se o parser tiver
+ * decode(buffer), ele decide a codificação real do arquivo (ex.: rFactor 1 tem acentos
+ * numa codificação própria); senão, o texto UTF-8 é usado.
+ */
 export async function parseLog(file, fileName = file.name){
-  const text = await file.text();
-  const parser = detectGame(text, fileName);
+  const buffer = await file.arrayBuffer();
+  const probe = new TextDecoder('utf-8').decode(buffer);
+  const parser = detectGame(probe, fileName);
   if (!parser) throw new Error('Formato não reconhecido. Use um log .xml do rFactor 1 (com <rFactorXML> e <RaceResults>).');
+  const text = typeof parser.decode === 'function' ? parser.decode(buffer) : probe;
   return parser.parse(text, fileName);
 }

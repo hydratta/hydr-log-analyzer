@@ -81,7 +81,8 @@ export function computeDriverLapStarts(d){
     const prevStart = i>0 ? starts[i-1] : 0;
     if (!isNaN(reported) && (i===0 || reported >= prevStart)) starts.push(reported);
     else {
-      const prevLapTime = i>0 ? parseLapSeconds(sorted[i-1]) : null;
+      // Aqui conta a duração real da volta, mesmo se pilotada pela IA (por isso ignora o controle).
+      const prevLapTime = i>0 ? parseLapSeconds({ ...sorted[i-1], control: 'player' }) : null;
       starts.push(prevStart + (prevLapTime!==null ? prevLapTime : 90));
     }
   }
@@ -162,8 +163,50 @@ export function parseDriver(driverEl){
       time: lapEl.textContent.trim()
     });
   }
+  // Controle por volta (ControlAndAids startLap/endLap): 'player' | 'ai' | 'mixed' | 'unknown'.
+  // Voltas da IA ou mistas não contam para recordes (ver parseLapSeconds).
+  const controlRanges = [];
+  for (const el of driverEl.getElementsByTagName('ControlAndAids')){
+    const start = parseInt(el.getAttribute('startLap'), 10);
+    const end = parseInt(el.getAttribute('endLap'), 10);
+    const head = (el.textContent.split(',')[0] || '').trim();
+    const type = /^AIControl/i.test(head) ? 'ai' : /^MixedControl/i.test(head) ? 'mixed' : /^PlayerControl/i.test(head) ? 'player' : 'unknown';
+    if (!isNaN(start) && !isNaN(end)) controlRanges.push({start, end, type});
+  }
+  laps.forEach(l => {
+    const n = parseInt(l.num, 10);
+    const r = controlRanges.find(c => n >= c.start && n <= c.end);
+    l.control = r ? r.type : 'unknown';
+  });
+  const isNotDriverLap = l => l.control === 'ai' || l.control === 'mixed';
+
+  // Melhor volta: se a do rFactor foi pilotada pela IA (ou mista), recalcula só com voltas do piloto.
+  let bestLap = text(driverEl,'BestLapTime');
+  const blv = parseFloat(bestLap);
+  if (!isNaN(blv) && laps.some(l => isNotDriverLap(l) && Math.abs(parseFloat(l.time) - blv) < 0.0005)){
+    const own = laps.filter(l => !isNotDriverLap(l)).map(l => parseFloat(l.time)).filter(v => !isNaN(v) && v > 0);
+    bestLap = own.length ? String(Math.min(...own)) : '';
+  }
+
+  // Tempo oficial de chegada (só existe em corridas terminadas) e fim da última volta
+  // (horário da sessão: et da última volta + seu tempo), usado como estimativa quando não há FinishTime.
+  const ftRaw = parseFloat(text(driverEl,'FinishTime'));
+  const sortedLaps = laps.slice().sort((a,b) => (parseInt(a.num,10)||0) - (parseInt(b.num,10)||0));
+  const lastLap = sortedLaps[sortedLaps.length - 1];
+  let lastLapEnd = null;
+  if (lastLap){
+    const et = parseFloat(lastLap.et);
+    const t = parseFloat(lastLap.time);
+    const valid = laps.map(l => parseFloat(l.time)).filter(v => !isNaN(v) && v > 0);
+    const avg = valid.length ? valid.reduce((a,b)=>a+b,0) / valid.length : null;
+    const lapT = (!isNaN(t) && t > 0) ? t : avg;
+    if (!isNaN(et) && lapT !== null) lastLapEnd = et + lapT;
+  }
+
   const posRaw = text(driverEl,'Position');
   return {
+    finishTime: isNaN(ftRaw) ? null : ftRaw,
+    lastLapEnd,
     name: text(driverEl,'Name') || '(sem nome)',
     carType: text(driverEl,'CarType'), carClass: text(driverEl,'CarClass'),
     carNumber: text(driverEl,'CarNumber'), team: text(driverEl,'TeamName'),
@@ -171,7 +214,7 @@ export function parseDriver(driverEl){
     position: posRaw ? parseInt(posRaw,10) : 9999,
     classPosition: text(driverEl,'ClassPosition'),
     points: text(driverEl,'Points'),
-    bestLap: text(driverEl,'BestLapTime'),
+    bestLap,
     lapsCount: text(driverEl,'Laps'),
     pitstops: text(driverEl,'Pitstops') || '0',
     status: text(driverEl,'FinishStatus') || 'None',

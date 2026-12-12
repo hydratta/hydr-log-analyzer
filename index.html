@@ -2,11 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrF1 Log Analyzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <link rel="stylesheet" href="assets/styles/tokens.css">
 <link rel="stylesheet" href="assets/styles/base.css">
 <link rel="stylesheet" href="assets/styles/layout.css">
@@ -123,7 +124,7 @@
   <div class="official-modal-box">
     <div class="official-header-bar">
       <div>
-        <div class="modalTitle">🏁 Resultados Oficiais e Punições</div>
+        <div class="modalTitle">🏁 Simulador de Grid e Punições</div>
         <div class="modalSubtitle" id="officialSubtitle">Ajuste de classificação e pontuação</div>
       </div>
       <button class="modalClose" id="officialCloseBtn" aria-label="Fechar">✕</button>
@@ -133,8 +134,8 @@
       <!-- COLUNA ESQUERDA: Configurações -->
       <div class="official-sidebar">
         <!-- Painel de Configuração de Pontos -->
-        <div class="official-card">
-          <div class="official-card-title">Sistema de Pontuação</div>
+        <details class="official-card">
+          <summary class="official-card-title" style="cursor: pointer;">Sistema de Pontuação (opcional)</summary>
           <div class="points-grid" id="officialPointsGrid">
             <!-- Inputs gerados via JS -->
           </div>
@@ -142,7 +143,7 @@
             <input type="checkbox" id="officialFastestLapPoint" style="accent-color: var(--accent);">
             <label for="officialFastestLapPoint" style="font-size: 12.5px; color: var(--text); cursor: pointer;">1 ponto extra (Volta Mais Rápida)</label>
           </div>
-        </div>
+        </details>
 
         <!-- Painel de Punições -->
         <div class="official-card" style="flex: 1;">
@@ -175,14 +176,14 @@
       <!-- COLUNA DIREITA: Tabela de Resultados -->
       <div class="official-main-content">
         <div class="official-card-title" style="border: none; padding-left: 0; margin-bottom: 8px;">Classificação Final</div>
+        <div id="officialTimeNote" class="small" style="margin: -4px 0 10px;"></div>
         <div class="official-table-wrapper">
           <table class="official-table" id="officialResultsTable">
             <thead>
               <tr>
                 <th>Pos</th>
                 <th>Piloto</th>
-                <th>Pos. Orig.</th>
-                <th>Tempo Orig.</th>
+                <th>Oficial → Simulado</th>
                 <th>Punições</th>
                 <th>Tempo Final</th>
                 <th>Pontos</th>

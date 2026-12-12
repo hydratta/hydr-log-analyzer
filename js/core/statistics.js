@@ -7,6 +7,7 @@
 /** Tempo da volta em segundos, ou null se inválido (vazio, negativo ou zero). */
 export function parseLapSeconds(l){
   if (!l || l.time===undefined || l.time===null) return null;
+  if (l.control === 'ai' || l.control === 'mixed') return null; // volta pilotada (total ou parcialmente) pela IA
   if (typeof l.time === 'string' && l.time.indexOf('-')>=0) return null;
   const n = parseFloat(l.time);
   return (isNaN(n) || n<=0) ? null : n;

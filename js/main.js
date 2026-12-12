@@ -2,22 +2,9 @@
    PONTO DE ENTRADA DO APP: liga eventos e inicializa a tela
    ═══════════════════════════════════════════════════════════════════ */
 
-import { renderAvgLapChart } from './charts/avg-lap.js';
-import { renderConsistency } from './charts/consistency.js';
-import { renderFastestLapsLists } from './charts/fastest-laps.js';
-import { renderFuelChart } from './charts/fuel.js';
-import { renderLapChart } from './charts/lap-chart.js';
-import { renderPitStops } from './charts/pit-stops.js';
-import { renderRaceGaps } from './charts/race-gaps.js';
-import { renderRaceLapsGrid } from './charts/race-laps.js';
-import { renderStints } from './charts/stints.js';
-import { DRIVER_PALETTE, driverColorAt, LAP_CLASS_META, SEVERITY_THRESHOLDS } from './config.js';
-import { cellClass, classifyLapCell, classifySectorCell, computeSessionRecords, computeTimeRetiredMap, driverPersonalRecords, isSupportDriver } from './core/classification.js';
-import { severityClass, severityLabel } from './core/incidents.js';
-import { summarizePenalties } from './core/penalties.js';
-import { computeConsistency, computeDegradation, computeIdealLap, computePitStops, computeStints, parseLapSeconds } from './core/statistics.js';
-import { generateSessionSummary } from './core/summary.js';
-import { buildScoreLapTable, computeDriverLapStarts, computeSessionStartEt, enrichIncidentsWithLaps, estimateLapFromScores, estimateLapHeuristic, parseControlAndAids, parseDriver, parseIncidentText, parsePenaltyText, parseScoreText, parseSession, parseStream } from './parsers/rfactor1.js';
+import { SEVERITY_THRESHOLDS } from './config.js';
+import { computeSessionRecords, computeTimeRetiredMap, isSupportDriver } from './core/classification.js';
+import { computeConsistency, computeIdealLap } from './core/statistics.js';
 import { register, parseLog } from './parsers/index.js';
 import rfactor1Parser from './parsers/rfactor1/index.js';
 
@@ -32,8 +19,7 @@ import { closeSummaryModal } from './ui/modals/summary.js';
 import { OfficialResults } from './ui/official.js';
 import { analyzeBtn, compareModalOverlay, dashboard, dropzone, fileInput, lapModalClose, lapModalOverlay, loadingFileName, loadingScreen, screenshotBtn, severityModalOverlay, sevGraveInput, sevModeradoInput, summaryModalOverlay, uploadScreen } from './ui/refs.js';
 import { addFiles, renderFileList, showFatalError } from './ui/upload.js';
-import { num, sessionLabel, text } from './utils/dom.js';
-import { esc, fmtClock, fmtDateTime, fmtLapTime, fmtRaceClock } from './utils/format.js';
+import { esc, fmtLapTime } from './utils/format.js';
 import { initGlobalTooltip } from './utils/tooltip.js';
 
 
@@ -45,13 +31,10 @@ import { initGlobalTooltip } from './utils/tooltip.js';
 /* ═══════════════════════════════════════════════════════════════════
    PARSERS DE TEXTO
    ═══════════════════════════════════════════════════════════════════ */
-/* parseIncidentText agora vem de módulo (lote) */
 
 /* [FEATURE 1] Parse de <Penalty> */
-/* parsePenaltyText agora vem de módulo (lote) */
 
 /* [FEATURE 10] Parse estruturado de <Score> */
-/* parseScoreText agora vem de módulo (lote) */
 
 /* ═══════════════════════════════════════════════════════════════════
    SEVERIDADE DE INCIDENTES
@@ -61,36 +44,19 @@ import { initGlobalTooltip } from './utils/tooltip.js';
 /* ═══════════════════════════════════════════════════════════════════
    PARSE DE STREAM (chat + incidents + scores + penalties)
    ═══════════════════════════════════════════════════════════════════ */
-/* parseStream agora vem de módulo (lote) */
 
 /* ═══════════════════════════════════════════════════════════════════
    ESTIMATIVA DE VOLTA — scores primeiro, heurística como fallback
    ═══════════════════════════════════════════════════════════════════ */
-/* parseLapSeconds agora vem de js/core/statistics.js */
 
-/* computeDriverLapStarts agora vem de módulo (lote) */
-
-/* estimateLapHeuristic agora vem de módulo (lote) */
 
 /* [FEATURE 10] Tabela de Scores por piloto para estimativa precisa */
-/* buildScoreLapTable agora vem de módulo (lote) */
 
-/* estimateLapFromScores agora vem de módulo (lote) */
-
-/* computeSessionStartEt agora vem de módulo (lote) */
-
-/* enrichIncidentsWithLaps agora vem de módulo (lote) */
 
 /* ═══════════════════════════════════════════════════════════════════
    PARSE DE DRIVER / SESSÃO / LOG
    ═══════════════════════════════════════════════════════════════════ */
-/* parseDriver agora vem de módulo (lote) */
 
-/* parseControlAndAids agora vem de módulo (lote) */
-
-/* parseSession agora vem de módulo (lote) */
-
-/* parseLogXML agora vem de módulo (lote) */
 
 /* ═══════════════════════════════════════════════════════════════════
    ESTADO / UI
@@ -186,17 +152,12 @@ document.addEventListener('keydown', (e)=>{
     if (severityModalOverlay.classList.contains('open')) closeSeverityModal();
     if (summaryModalOverlay.classList.contains('open')) closeSummaryModal();
     if (compareModalOverlay.classList.contains('open')) closeCompareModal();
+    if (OfficialResults.isOpen()) OfficialResults.close();
   }
 });
 
 
-
-/* Detecção de eventos, conquistas e restarts agora vem de js/core/achievements.js */
-
-/* summarizePenalties agora vem de js/core/penalties.js */
-
 /* [FEATURE 11] computeDegradation para stints */
-/* computeDegradation agora vem de js/core/statistics.js */
 
 /* ═══════════════════════════════════════════════════════════════════
    DASHBOARD
@@ -211,51 +172,27 @@ document.addEventListener('keydown', (e)=>{
    CLASSIFICAÇÃO (com busca e ordenação)
    ═══════════════════════════════════════════════════════════════════ */
 /* computeSessionRecords, driverPersonalRecords, classifyLapCell, classifySectorCell e computeTimeRetiredMap agora vêm de js/core/classification.js */
-/* LAP_CLASS_META agora vem de js/config.js */
-/* cellClass agora vem de js/core/classification.js */
-
-/* computeIdealLap agora vem de js/core/statistics.js */
 
 
 /* ═══════════════════════════════════════════════════════════════════
    GRÁFICOS
    ═══════════════════════════════════════════════════════════════════ */
-/* computeConsistency agora vem de js/core/statistics.js */
 
-/* renderAvgLapChart agora vem de js/charts/avg-lap.js */
-
-/* renderRaceLapsGrid agora vem de js/charts/race-laps.js */
-
-/* renderFastestLapsLists agora vem de js/charts/fastest-laps.js */
-
-/* renderConsistency agora vem de js/charts/consistency.js */
-
-/* DRIVER_PALETTE agora vem de js/config.js */
-/* driverColorAt agora vem de módulo (lote) */
-
-/* renderRaceGaps agora vem de módulo (lote) */
 
 /* [FEATURE 3] LAP CHART — tempo por volta */
-/* renderLapChart agora vem de módulo (lote) */
 
 /* [FEATURE 5] STINTS */
-/* computeStints agora vem de js/core/statistics.js */
 
-/* renderStints agora vem de js/charts/stints.js */
 
 /* [FEATURE 5] Tempo perdido no Pit Stop */
-/* computePitStops agora vem de js/core/statistics.js */
 
-/* renderPitStops agora vem de js/charts/pit-stops.js */
 
 /* [FEATURE 11] COMBUSTÍVEL */
-/* renderFuelChart agora vem de módulo (lote) */
 
 
 /* ═══════════════════════════════════════════════════════════════════
    HELPERS DE DISPLAY
    ═══════════════════════════════════════════════════════════════════ */
-/* isSupportDriver agora vem de js/core/classification.js */
 
 /* ═══════════════════════════════════════════════════════════════════
    TABELA DE VOLTAS (modal)
@@ -274,7 +211,6 @@ document.addEventListener('keydown', (e)=>{
 
 /* [FEATURE 14] COMPARAÇÃO ENTRE SESSÕES */
 
-/* generateSessionSummary agora vem de js/core/summary.js */
 /* ======================================================================
    NOVA GERAÇÃO DE SCREENSHOT (PÔSTER TÉCNICO COMPLETO)
    ====================================================================== */
@@ -482,7 +418,3 @@ if (screenshotBtn) {
    MÓDULO ISOLADO: RESULTADOS OFICIAIS E PONTUAÇÃO
    ====================================================================== */
 
-// Função global para ser chamada pelo botão no painel
-window.openOfficialResults = function(session) {
-  OfficialResults.open(session);
-};

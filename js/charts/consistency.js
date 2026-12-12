@@ -34,7 +34,7 @@ export function renderConsistency(s){
   const tb = document.createElement('tbody');
   rows.forEach(r=>{
     const color = r.pct>=95 ? 'var(--green)' : (r.pct>=85 ? 'var(--accent2)' : 'var(--danger)');
-    tb.innerHTML += `<tr><td>${esc(r.name)}</td><td><b style="color:${color}">${r.pct.toFixed(2)}%</b></td><td>${fmtLapTime(r.best)}</td><td>${fmtLapTime(r.avgNonBest)}</td><td>${r.count}</td></tr>`;
+    tb.insertAdjacentHTML('beforeend', `<tr><td>${esc(r.name)}</td><td><b style="color:${color}">${r.pct.toFixed(2)}%</b></td><td>${fmtLapTime(r.best)}</td><td>${fmtLapTime(r.avgNonBest)}</td><td>${r.count}</td></tr>`);
   });
   t.appendChild(tb); card.appendChild(t);
   wrap.appendChild(card); return wrap;
