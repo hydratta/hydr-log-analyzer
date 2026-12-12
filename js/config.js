@@ -22,3 +22,5 @@ export const DRIVER_PALETTE = (function(){
   }
   return arr;
 })();
+
+export function driverColorAt(idx){ return DRIVER_PALETTE[idx % DRIVER_PALETTE.length]; }

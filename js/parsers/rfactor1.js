@@ -1,0 +1,254 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Extraído do index.html (Fase 2, lote): rfactor1.js
+   Corpo das funções idêntico ao original.
+   ═══════════════════════════════════════════════════════════════════ */
+
+import { parseLapSeconds } from '../core/statistics.js';
+import { num, sessionLabel, text } from '../utils/dom.js';
+
+export function parseIncidentText(raw){
+  const m = raw.match(/^(.*?)\((\d+)\)\s+reported contact\s+\(([\d.]+)\)\s+with\s+(.*)$/i);
+  if (!m) return {driver: null, driverNum: null, severity: 0, targetType:'other', targetLabel: raw, isVehicle:false};
+  const vMatch = m[4].match(/^another vehicle\s+(.*?)\((\d+)\)\s*$/i);
+  if (vMatch) return {
+    driver: m[1].trim(), driverNum: m[2], severity: parseFloat(m[3]),
+    targetType:'vehicle', targetLabel: vMatch[1].trim(), targetNum: vMatch[2], isVehicle:true
+  };
+  return {
+    driver: m[1].trim(), driverNum: m[2], severity: parseFloat(m[3]),
+    targetType:'track', targetLabel: m[4].trim(), isVehicle:false
+  };
+}
+
+export function parsePenaltyText(raw){
+  const mRec = raw.match(/^(.+?)\s+received\s+(.+?)\s+penalty,\s*(\d+)s,\s*(\d+)laps\.\s*Result:\s*penalties=(\d+)/i);
+  if (mRec) return {
+    driver: mRec[1].trim(), action: 'received', type: mRec[2].trim(),
+    durationSec: parseInt(mRec[3],10) || 0, durationLaps: parseInt(mRec[4],10) || 0,
+    remainingPenalties: parseInt(mRec[5],10)
+  };
+  const mSrv = raw.match(/^(.+?)\s+served\s+(?:(\d+)(?:st|nd|rd|th)\s+)?(.+?)\s+penalty,\s*result:\s*penalties=(\d+)/i);
+  if (mSrv) return {
+    driver: mSrv[1].trim(), action: 'served', type: mSrv[3].trim(),
+    servedCount: mSrv[2] ? parseInt(mSrv[2],10) : 1,
+    remainingPenalties: parseInt(mSrv[4],10)
+  };
+  return null;
+}
+
+export function parseScoreText(raw){
+  const m = raw.match(/^(.+?)\((\d+)\)\s+lap=(\d+)\s+point=(\d+)\s+t=(-?[\d.]+)\s+et=([\d.]+)/);
+  if (!m) return null;
+  return {
+    driver: m[1].trim(), carNum: m[2],
+    lap: parseInt(m[3],10), point: parseInt(m[4],10),
+    t: parseFloat(m[5]), et: parseFloat(m[6])
+  };
+}
+
+export function parseStream(streamEl){
+  const chat=[], incidents=[], scores=[], penalties=[];
+  if (!streamEl) return {chat, incidents, scores, penalties};
+  for (const node of streamEl.children){
+    const et = parseFloat(node.getAttribute('et'));
+    const raw = node.textContent.trim();
+    if (node.tagName === 'Chat'){
+      let type='chat';
+      if (/entrou no jogo/i.test(raw)) type='join';
+      else if (/abandonou o jogo|saiu do jogo|left the (game|server)/i.test(raw)) type='leave';
+      chat.push({et, raw, type});
+    } else if (node.tagName === 'Incident'){
+      incidents.push(Object.assign({et, raw}, parseIncidentText(raw)));
+    } else if (node.tagName === 'Score'){
+      const parsed = parseScoreText(raw);
+      if (parsed) { parsed.et = et; parsed.raw = raw; scores.push(parsed); }
+    } else if (node.tagName === 'Penalty'){
+      const parsed = parsePenaltyText(raw);
+      if (parsed) { parsed.et = et; parsed.raw = raw; penalties.push(parsed); }
+    }
+  }
+  chat.sort((a,b)=> a.et - b.et);
+  incidents.sort((a,b)=> a.et - b.et);
+  return {chat, incidents, scores, penalties};
+}
+
+export function computeDriverLapStarts(d){
+  if (d._lapStartsCache) return d._lapStartsCache;
+  const sorted = d.laps.slice().sort((a,b)=>(parseInt(a.num,10)||0)-(parseInt(b.num,10)||0));
+  const starts = [];
+  for (let i=0; i<sorted.length; i++){
+    const reported = parseFloat(sorted[i].et);
+    const prevStart = i>0 ? starts[i-1] : 0;
+    if (!isNaN(reported) && (i===0 || reported >= prevStart)) starts.push(reported);
+    else {
+      const prevLapTime = i>0 ? parseLapSeconds(sorted[i-1]) : null;
+      starts.push(prevStart + (prevLapTime!==null ? prevLapTime : 90));
+    }
+  }
+  d._lapStartsCache = {sorted, starts};
+  return d._lapStartsCache;
+}
+
+export function estimateLapHeuristic(driverName, et, drivers){
+  if (!driverName || et===null || et===undefined || isNaN(et)) return null;
+  const d = drivers.find(x => x.name === driverName);
+  if (!d || !d.laps.length) return null;
+  const {sorted, starts} = computeDriverLapStarts(d);
+  for (let i=0; i<sorted.length; i++){
+    const nextStart = (i+1<sorted.length) ? starts[i+1] : Infinity;
+    if (et < nextStart || i===sorted.length-1) return parseInt(sorted[i].num,10);
+  }
+  return parseInt(sorted[0].num,10);
+}
+
+export function buildScoreLapTable(scores){
+  const table = {};
+  scores.forEach(s => {
+    if (!s.driver) return;
+    if (!table[s.driver]) table[s.driver] = [];
+    table[s.driver].push({lap: s.lap, et: s.et});
+  });
+  Object.values(table).forEach(arr => arr.sort((a,b)=> a.et - b.et));
+  return table;
+}
+
+export function estimateLapFromScores(driverName, et, scoreTable){
+  const rows = scoreTable[driverName];
+  if (!rows || !rows.length) return null;
+  let best = null;
+  for (const r of rows){
+    if (r.et <= et) best = r;
+    else break;
+  }
+  return (best ? best.lap : rows[0].lap);
+}
+
+export function computeSessionStartEt(s){
+  const candidates = [];
+  s.drivers.forEach(d=>{
+    if (!d.laps.length) return;
+    const {starts} = computeDriverLapStarts(d);
+    if (starts.length) candidates.push(starts[0]);
+  });
+  if (!candidates.length) return 0;
+  candidates.sort((a,b)=>a-b);
+  const mid = Math.floor(candidates.length/2);
+  return candidates.length%2 ? candidates[mid] : (candidates[mid-1]+candidates[mid])/2;
+}
+
+export function enrichIncidentsWithLaps(session){
+  session.raceStartEt = computeSessionStartEt(session);
+  const scoreTable = buildScoreLapTable(session.scores || []);
+  session.incidents.forEach(inc=>{
+    let lap = estimateLapFromScores(inc.driver, inc.et, scoreTable);
+    let source = 'score';
+    if (lap === null){
+      lap = estimateLapHeuristic(inc.driver, inc.et, session.drivers);
+      source = 'heuristic';
+    }
+    inc.lap = lap;
+    inc.lapSource = (lap !== null) ? source : null;
+  });
+}
+
+export function parseDriver(driverEl){
+  const laps = [];
+  for (const lapEl of driverEl.getElementsByTagName('Lap')){
+    laps.push({
+      num: lapEl.getAttribute('num'), pos: lapEl.getAttribute('p'),
+      et: lapEl.getAttribute('et'),
+      s1: lapEl.getAttribute('s1'), s2: lapEl.getAttribute('s2'), s3: lapEl.getAttribute('s3'),
+      fuel: lapEl.getAttribute('fuel'), pit: lapEl.getAttribute('pit'),
+      time: lapEl.textContent.trim()
+    });
+  }
+  const posRaw = text(driverEl,'Position');
+  return {
+    name: text(driverEl,'Name') || '(sem nome)',
+    carType: text(driverEl,'CarType'), carClass: text(driverEl,'CarClass'),
+    carNumber: text(driverEl,'CarNumber'), team: text(driverEl,'TeamName'),
+    gridPos: text(driverEl,'GridPos'),
+    position: posRaw ? parseInt(posRaw,10) : 9999,
+    classPosition: text(driverEl,'ClassPosition'),
+    points: text(driverEl,'Points'),
+    bestLap: text(driverEl,'BestLapTime'),
+    lapsCount: text(driverEl,'Laps'),
+    pitstops: text(driverEl,'Pitstops') || '0',
+    status: text(driverEl,'FinishStatus') || 'None',
+    dnfReason: text(driverEl,'DNFReason'),
+    aids: parseControlAndAids(driverEl),
+    laps
+  };
+}
+
+export function parseControlAndAids(driverEl){
+  const entries = driverEl.getElementsByTagName('ControlAndAids');
+  const active = {tc:null, abs:null, stability:false, autoShift:false, clutch:false, autoBlip:false, autoLift:false, opposite:false};
+  for (const el of entries){
+    const raw = el.textContent;
+    const tcM = raw.match(/TC=(\d+)/);  if (tcM) active.tc = Math.max(active.tc||0, parseInt(tcM[1]));
+    const absM = raw.match(/ABS=(\d+)/); if (absM) active.abs = Math.max(active.abs||0, parseInt(absM[1]));
+    const stM = raw.match(/Stability=(\d+)/); if (stM) active.stability = true;
+    if (/AutoShift/i.test(raw)) active.autoShift = true;
+    if (/\bClutch\b/i.test(raw)) active.clutch = true;
+    if (/AutoBlip/i.test(raw)) active.autoBlip = true;
+    if (/AutoLift/i.test(raw)) active.autoLift = true;
+    if (/Opposite/i.test(raw)) active.opposite = true;
+  }
+  return entries.length ? active : null;
+}
+
+export function parseSession(tag, sessionEl){
+  const streamEl = sessionEl.getElementsByTagName('Stream')[0];
+  const {chat, incidents, scores, penalties} = parseStream(streamEl);
+  const drivers = [];
+  for (const child of sessionEl.children){
+    if (child.tagName === 'Driver') drivers.push(parseDriver(child));
+  }
+  drivers.sort((a,b)=> (a.position||9999) - (b.position||9999));
+  const session = {
+    tag, label: sessionLabel(tag),
+    dateTime: text(sessionEl,'TimeString'),
+    minutes: text(sessionEl,'Minutes'),
+    lapsPlanned: text(sessionEl,'Laps'),
+    chat, incidents, scores, penalties, drivers
+  };
+  enrichIncidentsWithLaps(session);
+  return session;
+}
+
+export function parseLogXML(xmlText, fileName){
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(xmlText, 'application/xml');
+  if (xml.getElementsByTagName('parsererror').length) return {error:'Não foi possível interpretar este arquivo XML.', fileName};
+  const rr = xml.getElementsByTagName('RaceResults')[0];
+  if (!rr) return {error:'Estrutura de log rFactor não encontrada (tag <RaceResults> ausente).', fileName};
+  const meta = {
+    serverName: text(rr,'ServerName'), playerFile: text(rr,'PlayerFile'),
+    timeString: text(rr,'TimeString'), mod: text(rr,'Mod'),
+    trackVenue: text(rr,'TrackVenue'), trackCourse: text(rr,'TrackCourse'),
+    trackEvent: text(rr,'TrackEvent'), trackLength: text(rr,'TrackLength'),
+    raceLaps: text(rr,'RaceLaps'), vehiclesAllowed: text(rr,'VehiclesAllowed'),
+    gameVersion: text(rr,'GameVersion'),
+    fixedSetups: text(rr,'FixedSetups'), fixedUpgrades: text(rr,'FixedUpgrades'),
+    mechFailRate: text(rr,'MechFailRate'), damageMult: text(rr,'DamageMult'),
+    fuelMult: text(rr,'FuelMult'), tireMult: text(rr,'TireMult')
+  };
+  const sessions = [];
+  const knownMeta = ['Setting','ServerName','PlayerFile','DateTime','TimeString','Mod','Season',
+    'TrackVenue','TrackCourse','TrackEvent','TrackLength','GameVersion','Dedicated','ConnectionType',
+    'RaceLaps','RaceTime','MechFailRate','DamageMult','FuelMult','TireMult','VehiclesAllowed',
+    'ParcFerme','FixedSetups','FreeSettings','FixedUpgrades'];
+  for (const child of rr.children){
+    if (knownMeta.indexOf(child.tagName) === -1){
+      try { sessions.push(parseSession(child.tagName, child)); }
+      catch(err){
+        console.error('Erro ao interpretar sessão', child.tagName, err);
+        sessions.push({tag:child.tagName, label:sessionLabel(child.tagName)+' (erro)',
+          dateTime:'', minutes:'', lapsPlanned:'', chat:[], incidents:[], scores:[], penalties:[], drivers:[],
+          parseError:(err&&err.message)||String(err)});
+      }
+    }
+  }
+  return {fileName, meta, sessions};
+}

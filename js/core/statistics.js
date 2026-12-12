@@ -43,3 +43,77 @@ export function computeConsistency(d){
   pct = Math.max(0, Math.min(100, pct));
   return {pct, best, avgNonBest, count:usable.length};
 }
+
+/** Inclinação (regressão linear) dos tempos de volta: negativa = melhora, positiva = degradação. */
+export function computeDegradation(times){
+  if (times.length < 2) return 0;
+  // Regressão linear simples: slope de tempo vs índice
+  const n = times.length;
+  const xs = times.map((_, i)=> i);
+  const meanX = xs.reduce((a,b)=>a+b,0) / n;
+  const meanY = times.reduce((a,b)=>a+b,0) / n;
+  let num = 0, den = 0;
+  for (let i=0; i<n; i++){
+    num += (xs[i]-meanX)*(times[i]-meanY);
+    den += (xs[i]-meanX)**2;
+  }
+  return den === 0 ? 0 : num/den;
+}
+
+/** Divide as voltas em stints (entre pit stops) e calcula melhor volta, média e degradação de cada um. */
+export function computeStints(d){
+  if (!d.laps.length) return [];
+  const sorted = d.laps.slice().sort((a,b)=> parseInt(a.num,10) - parseInt(b.num,10));
+  const stints = [];
+  let currentStint = {laps: [], times: []};
+  sorted.forEach(l => {
+    currentStint.laps.push(l);
+    const t = parseLapSeconds(l);
+    if (t !== null) currentStint.times.push(t);
+    if (l.pit === '1'){
+      stints.push(currentStint);
+      currentStint = {laps: [], times: []};
+    }
+  });
+  if (currentStint.laps.length) stints.push(currentStint);
+  return stints.map((st, i) => {
+    const times = st.times;
+    const usableForDeg = times.length >= 2
+      ? (()=>{
+          const best = Math.min(...times);
+          return times.filter(t => t <= best * 1.15);
+        })()
+      : times;
+    return {
+      index: i + 1,
+      fromLap: parseInt(st.laps[0].num, 10),
+      toLap: parseInt(st.laps[st.laps.length - 1].num, 10),
+      count: st.laps.length,
+      best: times.length ? Math.min(...times) : null,
+      avg: times.length ? times.reduce((a,b)=>a+b,0)/times.length : null,
+      degradation: usableForDeg.length >= 2 ? computeDegradation(usableForDeg) : null
+    };
+  });
+}
+
+/** Paradas nos boxes por piloto: quantidade e tempo total perdido (voltas de pit). */
+export function computePitStops(d) {
+  const greenLaps = d.laps.filter(l => l.pit !== '1' && parseLapSeconds(l) !== null);
+  if (!greenLaps.length) return [];
+  const avgGreen = greenLaps.reduce((a,b)=> a + parseLapSeconds(b), 0) / greenLaps.length;
+  
+  const pits = [];
+  d.laps.forEach(l => {
+    if (l.pit === '1') {
+      const t = parseLapSeconds(l);
+      if (t !== null) {
+        pits.push({
+          lap: parseInt(l.num, 10),
+          time: t,
+          lost: Math.max(0, t - avgGreen)
+        });
+      }
+    }
+  });
+  return pits;
+}

@@ -1,0 +1,133 @@
+/* ═══════════════════════════════════════════════════════════════════
+   MODELOS DE DADOS NORMALIZADOS (contrato entre parsers e o resto do app)
+   Apenas documentação (JSDoc): nenhuma lógica aqui.
+   Todo parser de jogo (rFactor 1, rFactor 2, AMS2...) deve devolver exatamente esta estrutura.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/**
+ * @typedef {Object} Log
+ * @property {string} fileName
+ * @property {string} game            - id do parser ('rfactor1', ...)
+ * @property {LogMeta} meta
+ * @property {Session[]} sessions
+ * @property {string} [error]         - preenchido quando o arquivo não pôde ser interpretado
+ */
+
+/**
+ * @typedef {Object} LogMeta
+ * @property {string} serverName
+ * @property {string} trackVenue
+ * @property {string} trackCourse
+ * @property {string} trackEvent
+ * @property {string} timeString
+ * @property {string} mod
+ * @property {string} gameVersion
+ * @property {string} vehiclesAllowed
+ * @property {number|null} trackLength
+ * @property {boolean} fixedSetups
+ * @property {boolean} fixedUpgrades
+ * @property {number|null} mechFailRate
+ * @property {number|null} damageMult
+ * @property {number|null} fuelMult
+ * @property {number|null} tireMult
+ */
+
+/**
+ * @typedef {Object} Session
+ * @property {string} tag              - ex.: 'Race', 'Practice1'
+ * @property {string} label            - ex.: 'Race', 'Practice 1'
+ * @property {Driver[]} drivers
+ * @property {Incident[]} incidents
+ * @property {ChatMessage[]} chat
+ * @property {Penalty[]} penalties
+ * @property {Score[]} scores
+ * @property {number|null} raceStartEt
+ * @property {string} minutes
+ * @property {string} lapsPlanned
+ * @property {string} dateTime
+ */
+
+/**
+ * @typedef {Object} Driver
+ * @property {string} name
+ * @property {number} position
+ * @property {number} gridPos
+ * @property {string} carType
+ * @property {string} carClass
+ * @property {string} carNumber
+ * @property {string} team
+ * @property {string} status
+ * @property {string} dnfReason
+ * @property {number|null} bestLap      - segundos
+ * @property {number} lapsCount
+ * @property {number} pitstops
+ * @property {Aids} aids
+ * @property {Lap[]} laps
+ */
+
+/**
+ * @typedef {Object} Lap
+ * @property {number} num
+ * @property {number|null} time   - segundos (sempre número ou null)
+ * @property {number|null} s1
+ * @property {number|null} s2
+ * @property {number|null} s3
+ * @property {number} pos
+ * @property {boolean} pit        - normalizado de '0'/'1'
+ * @property {number|null} fuel   - fração 0..1 ou null
+ */
+
+/**
+ * @typedef {Object} Aids
+ * @property {number|null} tc
+ * @property {number|null} abs
+ * @property {boolean} stability
+ * @property {boolean} autoShift
+ * @property {boolean} clutch
+ * @property {boolean} autoBlip
+ * @property {boolean} autoLift
+ * @property {boolean} opposite
+ */
+
+/**
+ * @typedef {Object} Incident
+ * @property {number} et
+ * @property {string} raw
+ * @property {string|null} driver
+ * @property {string} targetLabel
+ * @property {string} targetType
+ * @property {number} severity    - 0..1
+ * @property {boolean} isVehicle
+ * @property {number|null} lap
+ * @property {string} lapSource
+ */
+
+/**
+ * @typedef {Object} ChatMessage
+ * @property {number} et
+ * @property {string} raw
+ * @property {'chat'|'join'|'leave'} type
+ */
+
+/**
+ * @typedef {Object} Penalty
+ * @property {number} et
+ * @property {string} raw
+ * @property {string} driver
+ * @property {string} action
+ * @property {string} type
+ * @property {number|null} durationSec
+ * @property {number|null} durationLaps
+ */
+
+/**
+ * @typedef {Object} Score
+ * @property {number} et
+ * @property {string} raw
+ * @property {string} driver
+ * @property {number|null} lap
+ * @property {number} point
+ * @property {number} t
+ */
+
+export {};
