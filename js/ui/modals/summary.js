@@ -5,6 +5,7 @@
 
 import { isSupportDriver } from '../../core/classification.js';
 import { generateSessionSummary } from '../../core/summary.js';
+import { abrirOverlay, fecharOverlay } from '../a11y.js';
 import { summaryModalBody, summaryModalOverlay, summaryModalSubtitle, summaryModalTitle } from '../refs.js';
 
 export function openSummaryModal(s){
@@ -123,8 +124,8 @@ export function openSummaryModal(s){
   };
 
   renderDriverGrid(); updateBadge(); drawInsights();
-  summaryModalOverlay.classList.add('open');
   document.body.style.overflow = 'hidden';
+  abrirOverlay(summaryModalOverlay, closeSummaryModal);
 }
 
-export function closeSummaryModal(){ summaryModalOverlay.classList.remove('open'); document.body.style.overflow = ''; }
+export function closeSummaryModal(){ fecharOverlay(summaryModalOverlay); document.body.style.overflow = ''; }

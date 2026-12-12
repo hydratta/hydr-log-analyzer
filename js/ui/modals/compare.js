@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { computeSessionRecords, isSupportDriver } from '../../core/classification.js';
+import { abrirOverlay, fecharOverlay } from '../a11y.js';
 import { computeConsistency, parseLapSeconds } from '../../core/statistics.js';
 import { state } from '../../state.js';
 import { esc, fmtLapTime } from '../../utils/format.js';
@@ -17,8 +18,8 @@ export function openCompareModal(s){
   if (eligible.length < 2){
     compareModalControls.innerHTML = '<div class="empty">Esta sessão precisa ter pelo menos 2 pilotos competidores para comparar.</div>';
     compareModalGrid.innerHTML = '';
-    compareModalOverlay.classList.add('open');
     document.body.style.overflow = 'hidden';
+    abrirOverlay(compareModalOverlay, closeCompareModal);
     return;
   }
   const options = eligible.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('');
@@ -42,11 +43,11 @@ export function openCompareModal(s){
   selA.onchange = renderComparison;
   selB.onchange = renderComparison;
   renderComparison();
-  compareModalOverlay.classList.add('open');
   document.body.style.overflow = 'hidden';
+  abrirOverlay(compareModalOverlay, closeCompareModal);
 }
 
-export function closeCompareModal(){ compareModalOverlay.classList.remove('open'); document.body.style.overflow = ''; }
+export function closeCompareModal(){ fecharOverlay(compareModalOverlay); document.body.style.overflow = ''; }
 
 export function buildCompareColumn(d, other, s){
   const col = document.createElement('div');

@@ -16,7 +16,6 @@ import { closeCompareModal } from './ui/modals/compare.js';
 import { closeLapModal } from './ui/modals/lap.js';
 import { closeSeverityModal } from './ui/modals/severity.js';
 import { closeSummaryModal } from './ui/modals/summary.js';
-import { OfficialResults } from './ui/official.js';
 import { analyzeBtn, compareModalOverlay, dashboard, dropzone, fileInput, lapModalClose, lapModalOverlay, loadingFileName, loadingScreen, screenshotBtn, severityModalOverlay, sevGraveInput, sevModeradoInput, summaryModalOverlay, uploadScreen } from './ui/refs.js';
 import { addFiles, renderFileList, showFatalError } from './ui/upload.js';
 import { esc, fmtLapTime } from './utils/format.js';
@@ -146,15 +145,7 @@ summaryModalOverlay.addEventListener('click', (e)=>{ if (e.target===summaryModal
 document.getElementById('compareModalClose').addEventListener('click', closeCompareModal);
 compareModalOverlay.addEventListener('click', (e)=>{ if (e.target===compareModalOverlay) closeCompareModal(); });
 
-document.addEventListener('keydown', (e)=>{
-  if (e.key==='Escape'){
-    if (lapModalOverlay.classList.contains('open')) closeLapModal();
-    if (severityModalOverlay.classList.contains('open')) closeSeverityModal();
-    if (summaryModalOverlay.classList.contains('open')) closeSummaryModal();
-    if (compareModalOverlay.classList.contains('open')) closeCompareModal();
-    if (OfficialResults.isOpen()) OfficialResults.close();
-  }
-});
+/* Escape, Tab preso e devolução do foco nos modais: ver ui/a11y.js */
 
 
 /* [FEATURE 11] computeDegradation para stints */
@@ -339,6 +330,8 @@ if (screenshotBtn) {
         if (d.aids) {
             if (d.aids.tc > 0) aidsHtml += `<span class="poster-aid-tag">TC${d.aids.tc}</span>`;
             if (d.aids.abs > 0) aidsHtml += `<span class="poster-aid-tag">ABS${d.aids.abs}</span>`;
+            if (d.aids.steering > 0) aidsHtml += `<span class="poster-aid-tag">DIR${d.aids.steering}</span>`;
+            if (d.aids.braking > 0) aidsHtml += `<span class="poster-aid-tag">FREIO${d.aids.braking}</span>`;
             if (d.aids.stability) aidsHtml += `<span class="poster-aid-tag">ESTAB</span>`;
             if (d.aids.autoShift) aidsHtml += `<span class="poster-aid-tag">A.SHIFT</span>`;
             if (d.aids.clutch) aidsHtml += `<span class="poster-aid-tag">CLUTCH</span>`;

@@ -51,7 +51,7 @@
   <div class="content" id="fileBlocks"></div>
 </div>
 
-<div id="lapModalOverlay" class="modalOverlay" role="dialog" aria-modal="true">
+<div id="lapModalOverlay" class="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="lapModalTitle">
   <div class="modalBox">
     <div class="modalHeader">
       <div>
@@ -64,11 +64,11 @@
   </div>
 </div>
 
-<div id="severityModalOverlay" class="modalOverlay severityModalOverlay" role="dialog" aria-modal="true">
+<div id="severityModalOverlay" class="modalOverlay severityModalOverlay" role="dialog" aria-modal="true" aria-labelledby="severityModalTitle">
   <div class="severityModalBox">
     <div class="modalHeader">
       <div>
-        <div class="modalTitle">Definir níveis de severidade</div>
+        <div class="modalTitle" id="severityModalTitle">Definir níveis de severidade</div>
         <div class="modalSubtitle">Ajuste os limiares usados para classificar os incidentes</div>
       </div>
       <button class="modalClose" id="severityModalClose" aria-label="Fechar">✕</button>
@@ -91,7 +91,7 @@
   </div>
 </div>
 
-<div id="summaryModalOverlay" class="modalOverlay summaryModalOverlay" role="dialog" aria-modal="true">
+<div id="summaryModalOverlay" class="modalOverlay summaryModalOverlay" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
   <div class="summaryModalBox">
     <div class="modalHeader">
       <div>
@@ -105,11 +105,11 @@
 </div>
 
 <!-- [FEATURE 6] Modal de comparação entre dois pilotos -->
-<div id="compareModalOverlay" class="modalOverlay" role="dialog" aria-modal="true">
+<div id="compareModalOverlay" class="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
   <div class="compareModalBox">
     <div class="modalHeader">
       <div>
-        <div class="modalTitle">⚖️ Comparar pilotos</div>
+        <div class="modalTitle" id="compareModalTitle">⚖️ Comparar pilotos</div>
         <div class="modalSubtitle" id="compareModalSubtitle"></div>
       </div>
       <button class="modalClose" id="compareModalClose" aria-label="Fechar">✕</button>
@@ -120,11 +120,11 @@
 </div>
 
 <!-- ============ MODAL: RESULTADOS OFICIAIS ============ -->
-<div id="officialResultsOverlay" class="modalOverlay" role="dialog" aria-modal="true">
+<div id="officialResultsOverlay" class="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="officialModalTitle">
   <div class="official-modal-box">
     <div class="official-header-bar">
       <div>
-        <div class="modalTitle">🏁 Simulador de Grid e Punições</div>
+        <div class="modalTitle" id="officialModalTitle">🏁 Simulador de Grid e Punições</div>
         <div class="modalSubtitle" id="officialSubtitle">Ajuste de classificação e pontuação</div>
       </div>
       <button class="modalClose" id="officialCloseBtn" aria-label="Fechar">✕</button>

@@ -25,6 +25,12 @@ export function buildDashboard(){
     const tab = document.createElement('div');
     tab.className='fileTab'+(i===0?' active':'');
     tab.textContent = log.fileName;
+    // Arquivo em que todas as sessões estão sem voltas (típico de restart abortado)
+    if (log.sessions && log.sessions.length && log.sessions.every(sessionIsEmpty)) {
+      tab.textContent = log.fileName + ' · vazio';
+      tab.classList.add('fileTabEmpty');
+      tab.title = 'Nenhum piloto completou voltas neste arquivo (provavelmente um restart abortado)';
+    }
     tab.onclick = ()=>{ state.activeState.fileIdx = i; switchFileTab(i); };
     fileTabs.appendChild(tab);
     const block = document.createElement('div');
@@ -142,13 +148,25 @@ export function renderSessionPanel(s, fileIdx, si, meta){
   /* [FEATURE 15] Detectar eventos (restart, abort) */
   const events = detectSessionEvents(s);
   const isEmpty = sessionIsEmpty(s);
-  if (isEmpty || events.length){
+  // Corrida interrompida: o líder não completou as voltas previstas e ninguém tem tempo oficial de chegada
+  const plannedLaps = parseInt(s.lapsPlanned, 10);
+  const leaderLaps = Math.max(0, ...s.drivers.map(d => parseInt(d.lapsCount, 10) || 0));
+  const interrupted = /^Race/i.test(s.tag) && !isEmpty
+    && plannedLaps > 0 && plannedLaps !== 2147483647 && leaderLaps < plannedLaps
+    && s.drivers.every(d => d.finishTime === null || d.finishTime === undefined);
+  if (isEmpty || events.length || interrupted){
     const badges = document.createElement('div');
     badges.className = 'sessionEventBadges';
     if (isEmpty){
       const b = document.createElement('div');
       b.className = 'sessionEventBadge danger';
       b.innerHTML = '⚠️ Sessão sem dados — nenhum piloto completou voltas. Provavelmente um restart abortado.';
+      badges.appendChild(b);
+    }
+    if (interrupted){
+      const b = document.createElement('div');
+      b.className = 'sessionEventBadge danger';
+      b.innerHTML = `🏁 Corrida interrompida — o líder completou ${leaderLaps} de ${plannedLaps} voltas e o log não tem tempo oficial de chegada.`;
       badges.appendChild(b);
     }
     events.forEach(ev => {

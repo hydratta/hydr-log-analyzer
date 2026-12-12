@@ -6,16 +6,19 @@
 import { parseLapSeconds } from '../core/statistics.js';
 import { num, sessionLabel, text } from '../utils/dom.js';
 
+/** Normaliza nomes de pilotos: remove espaços extras (ex.: "Enrique  Hydratta" -> "Enrique Hydratta"). */
+const normName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
 export function parseIncidentText(raw){
   const m = raw.match(/^(.*?)\((\d+)\)\s+reported contact\s+\(([\d.]+)\)\s+with\s+(.*)$/i);
   if (!m) return {driver: null, driverNum: null, severity: 0, targetType:'other', targetLabel: raw, isVehicle:false};
   const vMatch = m[4].match(/^another vehicle\s+(.*?)\((\d+)\)\s*$/i);
   if (vMatch) return {
-    driver: m[1].trim(), driverNum: m[2], severity: parseFloat(m[3]),
-    targetType:'vehicle', targetLabel: vMatch[1].trim(), targetNum: vMatch[2], isVehicle:true
+    driver: normName(m[1]), driverNum: m[2], severity: parseFloat(m[3]),
+    targetType:'vehicle', targetLabel: normName(vMatch[1]), targetNum: vMatch[2], isVehicle:true
   };
   return {
-    driver: m[1].trim(), driverNum: m[2], severity: parseFloat(m[3]),
+    driver: normName(m[1]), driverNum: m[2], severity: parseFloat(m[3]),
     targetType:'track', targetLabel: m[4].trim(), isVehicle:false
   };
 }
@@ -23,13 +26,13 @@ export function parseIncidentText(raw){
 export function parsePenaltyText(raw){
   const mRec = raw.match(/^(.+?)\s+received\s+(.+?)\s+penalty,\s*(\d+)s,\s*(\d+)laps\.\s*Result:\s*penalties=(\d+)/i);
   if (mRec) return {
-    driver: mRec[1].trim(), action: 'received', type: mRec[2].trim(),
+    driver: normName(mRec[1]), action: 'received', type: mRec[2].trim(),
     durationSec: parseInt(mRec[3],10) || 0, durationLaps: parseInt(mRec[4],10) || 0,
     remainingPenalties: parseInt(mRec[5],10)
   };
   const mSrv = raw.match(/^(.+?)\s+served\s+(?:(\d+)(?:st|nd|rd|th)\s+)?(.+?)\s+penalty,\s*result:\s*penalties=(\d+)/i);
   if (mSrv) return {
-    driver: mSrv[1].trim(), action: 'served', type: mSrv[3].trim(),
+    driver: normName(mSrv[1]), action: 'served', type: mSrv[3].trim(),
     servedCount: mSrv[2] ? parseInt(mSrv[2],10) : 1,
     remainingPenalties: parseInt(mSrv[4],10)
   };
@@ -40,7 +43,7 @@ export function parseScoreText(raw){
   const m = raw.match(/^(.+?)\((\d+)\)\s+lap=(\d+)\s+point=(\d+)\s+t=(-?[\d.]+)\s+et=([\d.]+)/);
   if (!m) return null;
   return {
-    driver: m[1].trim(), carNum: m[2],
+    driver: normName(m[1]), carNum: m[2],
     lap: parseInt(m[3],10), point: parseInt(m[4],10),
     t: parseFloat(m[5]), et: parseFloat(m[6])
   };
@@ -56,7 +59,7 @@ export function parseStream(streamEl){
       let type='chat';
       if (/entrou no jogo/i.test(raw)) type='join';
       else if (/abandonou o jogo|saiu do jogo|left the (game|server)/i.test(raw)) type='leave';
-      chat.push({et, raw, type});
+      chat.push({et, raw: raw.replace(/ {2,}/g, ' '), type});
     } else if (node.tagName === 'Incident'){
       incidents.push(Object.assign({et, raw}, parseIncidentText(raw)));
     } else if (node.tagName === 'Score'){
@@ -207,7 +210,8 @@ export function parseDriver(driverEl){
   return {
     finishTime: isNaN(ftRaw) ? null : ftRaw,
     lastLapEnd,
-    name: text(driverEl,'Name') || '(sem nome)',
+    name: normName(text(driverEl,'Name')) || '(sem nome)',
+    isAI: text(driverEl,'isPlayer') === '0', // pilotos da IA (sessões offline)
     carType: text(driverEl,'CarType'), carClass: text(driverEl,'CarClass'),
     carNumber: text(driverEl,'CarNumber'), team: text(driverEl,'TeamName'),
     gridPos: text(driverEl,'GridPos'),
@@ -226,7 +230,8 @@ export function parseDriver(driverEl){
 
 export function parseControlAndAids(driverEl){
   const entries = driverEl.getElementsByTagName('ControlAndAids');
-  const active = {tc:null, abs:null, stability:false, autoShift:false, clutch:false, autoBlip:false, autoLift:false, opposite:false};
+  const active = {tc:null, abs:null, stability:false, autoShift:false, clutch:false, autoBlip:false, autoLift:false, opposite:false,
+                  steering:null, braking:null, autoPit:false};
   for (const el of entries){
     const raw = el.textContent;
     const tcM = raw.match(/TC=(\d+)/);  if (tcM) active.tc = Math.max(active.tc||0, parseInt(tcM[1]));
@@ -237,6 +242,9 @@ export function parseControlAndAids(driverEl){
     if (/AutoBlip/i.test(raw)) active.autoBlip = true;
     if (/AutoLift/i.test(raw)) active.autoLift = true;
     if (/Opposite/i.test(raw)) active.opposite = true;
+    const steerM = raw.match(/Steering=(\d+)/); if (steerM) active.steering = Math.max(active.steering||0, parseInt(steerM[1], 10));
+    const brakeM = raw.match(/Braking=(\d+)/);  if (brakeM) active.braking = Math.max(active.braking||0, parseInt(brakeM[1], 10));
+    if (/AutoPit/i.test(raw)) active.autoPit = true;
   }
   return entries.length ? active : null;
 }

@@ -71,14 +71,14 @@ export function renderClassification(s, fileIdx, si){
     {key:'up', label:'Up', tip:'Posições ganhas (+) ou perdidas (-) vs grid (só em Race)'},
     {key:'carNumber', label:'No', tip:'Número do carro'},
     {key:'name', label:'Driver', tip:''},
-    {key:'carType', label:'Vehicle', tip:'Categoria/veículo'},
+    {key:'carType', label:'Vehicle', tip:'Categoria/veículo', opcional:true},
     {key:'laps', label:'Laps', tip:'Voltas completadas'},
     {key:'totalTime', label:'Time / Retired', tip:'Tempo total do líder, gap, ou status de abandono'},
     {key:'bestLap', label:'Best lap', tip:'Melhor volta'},
-    {key:'idealLap', label:'Ideal', tip:'Volta Ideal (soma dos melhores setores individuais)'},
-    {key:'consistency', label:'Consistency', tip:'Consistência de ritmo'},
-    {key:'led', label:'Led', tip:'Voltas em 1º lugar (só em Race)'},
-    {key:'pits', label:'Pits', tip:'Número de pit stops'},
+    {key:'idealLap', label:'Ideal', tip:'Volta Ideal (soma dos melhores setores individuais)', opcional:true},
+    {key:'consistency', label:'Consistency', tip:'Consistência de ritmo', opcional:true},
+    {key:'led', label:'Led', tip:'Voltas em 1º lugar (só em Race)', opcional:true},
+    {key:'pits', label:'Pits', tip:'Número de pit stops', opcional:true},
     {key:'aids', label:'Aids', tip:'Assistências em uso'}
   ];
 
@@ -89,9 +89,12 @@ export function renderClassification(s, fileIdx, si){
       const th = document.createElement('th');
       if (h.tip) th.setAttribute('data-tooltip', h.tip);
       th.className = 'sortable';
+      if (h.opcional) th.classList.add('colOpcional');
       if (h.key === sortKey) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
       th.textContent = h.label;
-      th.onclick = () => {
+      th.tabIndex = 0;
+      th.setAttribute('aria-sort', h.key === sortKey ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+      const ordenar = () => {
         if (sortKey === h.key){
           sortDir = sortDir === 'asc' ? 'desc' : 'asc';
         } else {
@@ -99,7 +102,12 @@ export function renderClassification(s, fileIdx, si){
           sortDir = 'asc';
         }
         renderTable();
+        const novo = table.querySelector(`th[data-key="${h.key}"]`);
+        if (novo) novo.focus();
       };
+      th.dataset.key = h.key;
+      th.onclick = ordenar;
+      th.onkeydown = (e)=>{ if (e.key==='Enter' || e.key===' '){ e.preventDefault(); ordenar(); } };
       tr.appendChild(th);
     });
     thead.appendChild(tr);
@@ -175,7 +183,7 @@ export function renderClassification(s, fileIdx, si){
         <td class="pos" data-tooltip="${row.position===9999?'-':'Posição '+row.position}">${posCell}</td>
         <td>${upHtml}</td>
         <td>${row.carNumber || '-'}</td>
-        <td>${esc(d.name)}${isFastest?' <span data-tooltip="Volta mais rápida da sessão">⭐</span>':''}</td>
+        <td>${esc(d.name)}${d.isAI?' <span class="aidTag auto" data-tooltip="Piloto controlado pela IA (sessão offline)">IA</span>':''}${isFastest?' <span data-tooltip="Volta mais rápida da sessão">⭐</span>':''}</td>
         <td class="small">${esc(vehicleText)}</td>
         <td>${row.laps}</td>
         <td>${timeRetiredHtml}</td>
@@ -187,6 +195,7 @@ export function renderClassification(s, fileIdx, si){
         <td>${aidsBadgesHtml(row.aids)}</td>
       `;
       const openModal = ()=> openLapModal(d, s.label);
+      headers.forEach((h, idx)=>{ if (h.opcional && tr.children[idx]) tr.children[idx].classList.add('colOpcional'); });
       tr.onclick = openModal;
       tr.onkeydown = (e)=>{ if (e.key==='Enter' || e.key===' '){ e.preventDefault(); openModal(); } };
       tbody.appendChild(tr);

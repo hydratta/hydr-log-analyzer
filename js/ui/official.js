@@ -6,6 +6,7 @@
 import { isSupportDriver } from '../core/classification.js';
 import { parseLapSeconds } from '../core/statistics.js';
 import { esc, fmtLapTime } from '../utils/format.js';
+import { abrirOverlay, fecharOverlay } from './a11y.js';
 import { renderPenalties } from './tables/penalties.js';
 
 export const OfficialResults = (function() {
@@ -104,12 +105,12 @@ export const OfficialResults = (function() {
     
     renderPenalties();
     renderTable();
-    overlay.classList.add('open');
     document.body.style.overflow = 'hidden';
+    abrirOverlay(overlay, close);
   }
 
   function close() {
-    overlay.classList.remove('open');
+    fecharOverlay(overlay);
     document.body.style.overflow = '';
   }
 

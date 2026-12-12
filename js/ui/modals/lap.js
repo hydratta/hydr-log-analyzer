@@ -3,6 +3,7 @@
    Corpo das funções idêntico ao original (estado e referências vêm por import).
    ═══════════════════════════════════════════════════════════════════ */
 
+import { abrirOverlay, fecharOverlay } from '../a11y.js';
 import { sessionLabel } from '../../utils/dom.js';
 import { fmtLapTime } from '../../utils/format.js';
 import { lapModalBody, lapModalOverlay, lapModalSubtitle, lapModalTitle } from '../refs.js';
@@ -18,8 +19,8 @@ export function openLapModal(d, sessionLabel){
   lapModalSubtitle.textContent = parts.join(' · ');
   lapModalBody.innerHTML = '';
   lapModalBody.appendChild(renderLapsTable(d));
-  lapModalOverlay.classList.add('open');
   document.body.style.overflow = 'hidden';
+  abrirOverlay(lapModalOverlay, closeLapModal);
 }
 
-export function closeLapModal(){ lapModalOverlay.classList.remove('open'); document.body.style.overflow = ''; }
+export function closeLapModal(){ fecharOverlay(lapModalOverlay); document.body.style.overflow = ''; }

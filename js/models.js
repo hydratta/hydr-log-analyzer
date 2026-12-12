@@ -63,6 +63,7 @@
  * @property {number} pitstops
  * @property {Aids} aids
  * @property {Lap[]} laps
+ * @property {boolean} isAI            - piloto controlado pela IA (isPlayer=0, sessões offline)
  * @property {number|null} finishTime  - tempo oficial de chegada (segundos), só em corridas terminadas
  * @property {number|null} lastLapEnd  - horário da sessão em que a última volta terminou (estimativa quando não há finishTime)
  */
@@ -90,6 +91,9 @@
  * @property {boolean} autoBlip
  * @property {boolean} autoLift
  * @property {boolean} opposite
+ * @property {number|null} steering  - ajuda de direção (nível)
+ * @property {number|null} braking   - ajuda de frenagem (nível)
+ * @property {boolean} autoPit       - entrada automática nos boxes
  */
 
 /**

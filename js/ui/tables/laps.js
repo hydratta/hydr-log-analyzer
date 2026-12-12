@@ -72,6 +72,9 @@ export function aidsBadgesHtml(aids){
   const tags = [];
   if (aids.tc!==null && aids.tc>0)  tags.push(`<span class="aidTag tc" data-tooltip="Tração nível ${aids.tc}">TC${aids.tc}</span>`);
   if (aids.abs!==null && aids.abs>0) tags.push(`<span class="aidTag abs" data-tooltip="ABS nível ${aids.abs}">ABS${aids.abs}</span>`);
+  if (aids.steering>0) tags.push(`<span class="aidTag stab" data-tooltip="Ajuda de direção nível ${aids.steering}">DIR${aids.steering}</span>`);
+  if (aids.braking>0)  tags.push(`<span class="aidTag stab" data-tooltip="Ajuda de frenagem nível ${aids.braking}">FREIO${aids.braking}</span>`);
+  if (aids.autoPit)    tags.push(`<span class="aidTag auto" data-tooltip="Entrada automática nos boxes">APIT</span>`);
   if (aids.stability) tags.push(`<span class="aidTag stab" data-tooltip="Estabilidade">ESTAB</span>`);
   if (aids.autoShift) tags.push(`<span class="aidTag auto" data-tooltip="Câmbio automático">ACÂMBIO</span>`);
   if (aids.opposite) tags.push(`<span class="aidTag stab" data-tooltip="Correção de sobrevirada">OPOSTO</span>`);
