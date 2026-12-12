@@ -5,6 +5,7 @@
 
 import { esc, fmtLapTime } from '../utils/format.js';
 import { parseLapSeconds } from './statistics.js';
+import { LAP_CLASS_META } from '../config.js';
 
 export function computeSessionRecords(s){
   let bestLap = null, bestLapDriver = null;
@@ -124,3 +125,6 @@ export function isSupportDriver(d){
   if (d.laps && d.laps.length===0 && (!d.position || d.position===9999)) return true;
   return false;
 }
+
+/** Classe CSS da célula de volta a partir da chave (recorde, pessoal, ruim, inválida ou pit). */
+export function cellClass(key){ return key && LAP_CLASS_META[key] ? LAP_CLASS_META[key].cls : ''; }

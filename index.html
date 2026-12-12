@@ -206,11 +206,15 @@ import { text, num, sessionLabel } from './js/utils/dom.js';
 import { initGlobalTooltip } from './js/utils/tooltip.js';
 import { SEVERITY_THRESHOLDS, LAP_CLASS_META, DRIVER_PALETTE } from './js/config.js';
 import { parseLapSeconds, computeIdealLap, computeConsistency } from './js/core/statistics.js';
-import { computeSessionRecords, driverPersonalRecords, classifyLapCell, classifySectorCell, computeTimeRetiredMap, isSupportDriver } from './js/core/classification.js';
+import { computeSessionRecords, driverPersonalRecords, classifyLapCell, classifySectorCell, computeTimeRetiredMap, isSupportDriver, cellClass } from './js/core/classification.js';
 import { severityClass, severityLabel } from './js/core/incidents.js';
 import { detectSessionEvents, sessionIsEmpty, detectAchievements } from './js/core/achievements.js';
 import { summarizePenalties } from './js/core/penalties.js';
 import { generateSessionSummary } from './js/core/summary.js';
+import { renderConsistency } from './js/charts/consistency.js';
+import { renderFastestLapsLists } from './js/charts/fastest-laps.js';
+import { renderRaceLapsGrid } from './js/charts/race-laps.js';
+import { renderAvgLapChart } from './js/charts/avg-lap.js';
 
 /* ═══════════════════════════════════════════════════════════════════
    HELPERS GERAIS
@@ -1217,7 +1221,7 @@ function renderSessionPanel(s, fileIdx, si, meta){
    ═══════════════════════════════════════════════════════════════════ */
 /* computeSessionRecords, driverPersonalRecords, classifyLapCell, classifySectorCell e computeTimeRetiredMap agora vêm de js/core/classification.js */
 /* LAP_CLASS_META agora vem de js/config.js */
-function cellClass(key){ return key && LAP_CLASS_META[key] ? LAP_CLASS_META[key].cls : ''; }
+/* cellClass agora vem de js/core/classification.js */
 
 /* computeIdealLap agora vem de js/core/statistics.js */
 
@@ -1421,229 +1425,13 @@ function renderClassification(s, fileIdx, si){
    ═══════════════════════════════════════════════════════════════════ */
 /* computeConsistency agora vem de js/core/statistics.js */
 
-function renderAvgLapChart(s){
-  const wrap = document.createElement('div');
-  const isRetiree = d => /dnf|dq|dsq/i.test(d.status || '');
-  const isNonCompetitor = d => isSupportDriver(d);
-  const allRows = s.drivers.map(d=>{
-    const times = d.laps.map(parseLapSeconds).filter(v=>v!==null);
-    const avg = times.length ? times.reduce((a,b)=>a+b,0)/times.length : null;
-    return {name: d.name, avg, count: times.length, isRetiree: isRetiree(d), isSupport: isNonCompetitor(d)};
-  }).filter(r=>r.avg!==null && r.count>0);
-  if (!allRows.length){
-    wrap.innerHTML = '<div class="empty">Sem voltas cronometradas suficientes para gerar gráficos nesta sessão.</div>';
-    return wrap;
-  }
-  allRows.sort((a,b)=>a.avg-b.avg);
-  const maxAvg = Math.max(...allRows.map(r=>r.avg));
-  const minAvg = Math.min(...allRows.map(r=>r.avg));
-  const excluded = new Set();
-  allRows.forEach(r => { if (r.isRetiree || r.isSupport) excluded.add(r.name); });
-  const defaultExcluded = allRows.filter(r => r.isRetiree || r.isSupport);
-  if (defaultExcluded.length){
-    const note = document.createElement('div');
-    note.style.cssText = 'margin-bottom:14px;padding:10px 14px;background:rgba(255,59,59,.08);border-left:2px solid var(--danger);border-radius:2px;font-size:12.5px;line-height:1.55;';
-    const retirees = defaultExcluded.filter(r=>r.isRetiree && !r.isSupport);
-    const supporters = defaultExcluded.filter(r=>r.isSupport);
-    const parts = [];
-    if (retirees.length) parts.push('🚫 <b style="color:var(--text)">Não cruzaram a bandeirada</b> (desmarcados por padrão): ' + retirees.map(r=>`<b style="color:var(--text)">${esc(r.name)}</b>`).join(', ') + '.');
-    if (supporters.length) parts.push('🚗 <b style="color:var(--text)">Não competidores</b> (desmarcados por padrão): ' + supporters.map(r=>`<b style="color:var(--text)">${esc(r.name)}</b>`).join(', ') + '.');
-    parts.push('<span style="color:var(--muted)">Clique no checkbox ao lado do nome para reincluir.</span>');
-    note.innerHTML = parts.join('<br>');
-    wrap.appendChild(note);
-  }
-  const summary = document.createElement('div');
-  summary.className='statGrid';
-  const card = document.createElement('div');
-  card.className='chartCard';
-  function draw(){
-    const included = allRows.filter(r=>!excluded.has(r.name));
-    let overallAvg = null;
-    if (included.length){
-      let totalTime=0, totalCount=0;
-      included.forEach(r=>{ totalTime += r.avg*r.count; totalCount += r.count; });
-      overallAvg = totalCount ? totalTime/totalCount : null;
-    }
-    if (!included.length){
-      summary.innerHTML = '<div class="empty">Nenhum piloto marcado — selecione ao menos um na lista abaixo.</div>';
-    } else {
-      const sortedIncluded = included.slice().sort((a,b)=>a.avg-b.avg);
-      summary.innerHTML = `
-        <div class="statCard ok"><div class="label">Média geral (${included.length} de ${allRows.length} pilotos)</div><div class="value">${fmtLapTime(overallAvg)}</div></div>
-        <div class="statCard"><div class="label">Ritmo mais forte</div><div class="value" style="font-size:15px">${esc(sortedIncluded[0].name)}</div></div>
-        <div class="statCard"><div class="label">Ritmo mais fraco</div><div class="value" style="font-size:15px">${esc(sortedIncluded[sortedIncluded.length-1].name)}</div></div>
-        <div class="statCard danger"><div class="label">Amplitude</div><div class="value">${fmtLapTime(sortedIncluded[sortedIncluded.length-1].avg-sortedIncluded[0].avg)}</div></div>
-      `;
-    }
-    const refPct = (maxAvg===minAvg || overallAvg===null) ? null : 12 + ((overallAvg-minAvg)/(maxAvg-minAvg))*88;
-    card.innerHTML = '<div class="chartTitle">⏱️ Tempo médio por volta</div>' +
-      '<span class="hint" style="display:block;margin-bottom:12px;">Desmarque um piloto para excluí-lo do cálculo. Pilotos que <b>não cruzaram a bandeirada</b> já vêm desmarcados.' +
-      (overallAvg!==null ? ` A linha <b style="color:var(--accent2)">amarela</b> marca a média geral (${fmtLapTime(overallAvg)}).` : '') +
-      '</span>';
-    const chartEl = document.createElement('div');
-    chartEl.className='barChart';
-    let rank = 0;
-    allRows.forEach((r)=>{
-      const isExcluded = excluded.has(r.name);
-      if (!isExcluded) rank++;
-      const pct = maxAvg===minAvg ? 100 : 12 + ((r.avg-minAvg)/(maxAvg-minAvg))*88;
-      const diff = (overallAvg!==null && !isExcluded) ? r.avg-overallAvg : null;
-      const diffText = diff===null ? '' : (diff<=0 ? ` · ${diff.toFixed(2)}s` : ` · +${diff.toFixed(2)}s`);
-      const row = document.createElement('div');
-      row.className = 'barRow'+(isExcluded?' excludedRow':'');
-      row.innerHTML = `
-        <label class="barCheck" data-tooltip="${isExcluded?'Incluir':'Excluir'}"><input type="checkbox" ${isExcluded?'':'checked'}></label>
-        <div class="barLabel">${isExcluded?'—':rank}. ${esc(r.name)}</div>
-        <div class="barTrack"><div class="barFill${(!isExcluded && rank===1)?' fastest':''}" style="width:${pct}%"></div>${refPct!==null?`<div class="barRefLine" style="left:${refPct}%" data-tooltip="Média geral: ${fmtLapTime(overallAvg)}"></div>`:''}</div>
-        <div class="barValue">${fmtLapTime(r.avg)} <span class="small">(${r.count}v${diffText})</span></div>
-      `;
-      row.querySelector('input').addEventListener('change', (e)=>{
-        if (e.target.checked) excluded.delete(r.name); else excluded.add(r.name);
-        draw();
-      });
-      chartEl.appendChild(row);
-    });
-    card.appendChild(chartEl);
-  }
-  wrap.appendChild(summary); wrap.appendChild(card); draw();
-  return wrap;
-}
+/* renderAvgLapChart agora vem de js/charts/avg-lap.js */
 
-function renderRaceLapsGrid(s){
-  const wrap = document.createElement('div');
-  const records = computeSessionRecords(s);
-  const isRace = /race/i.test(s.tag);
-  const legend = document.createElement('div');
-  legend.className='lapLegend';
-  legend.innerHTML = `
-    <span class="legendItem"><i class="sw lc-bad"></i>Bad lap (&gt;107%${isRace?', exclui 1ª volta':''})</span>
-    <span class="legendItem"><i class="sw lc-personal"></i>Melhor pessoal</span>
-    <span class="legendItem"><i class="sw lc-record"></i>Recorde da sessão</span>
-    <span class="legendItem"><i class="sw lc-invalid"></i>Inválida</span>
-    <span class="legendItem"><i class="sw lc-pit"></i>(P) Pit lap</span>
-  `;
-  wrap.appendChild(legend);
-  if (!s.drivers.length){ wrap.innerHTML += '<div class="empty">Sem dados.</div>'; return wrap; }
-  const container = document.createElement('div');
-  container.className='raceLapsScroll';
-  s.drivers.forEach(d=>{
-    if (!d.laps.length) return;
-    const personal = driverPersonalRecords(d);
-    const block = document.createElement('div');
-    block.className='raceLapsDriverBlock';
-    block.innerHTML = `<div class="raceLapsDriverName">${esc(d.name)}</div>`;
-    const t = document.createElement('table');
-    t.className='raceLapsTable';
-    t.innerHTML = '<thead><tr><th>Volta</th><th>S1</th><th>S2</th><th>S3</th><th>Tempo</th></tr></thead>';
-    const tb = document.createElement('tbody');
-    d.laps.forEach(l=>{
-      const tr = document.createElement('tr');
-      const isPit = l.pit==='1';
-      const lapCls = classifyLapCell(l, isRace, records, personal);
-      const s1v = parseFloat(l.s1), s2v = parseFloat(l.s2), s3v = parseFloat(l.s3);
-      const s1Cls = isPit ? 'pit' : classifySectorCell(s1v,'s1',records,personal);
-      const s2Cls = isPit ? 'pit' : classifySectorCell(s2v,'s2',records,personal);
-      const s3Cls = isPit ? 'pit' : classifySectorCell(s3v,'s3',records,personal);
-      tr.innerHTML = `
-        <td>${l.num}${isPit?' (P)':''}</td>
-        <td class="${cellClass(s1Cls)}">${!isNaN(s1v)?fmtLapTime(s1v):'-'}</td>
-        <td class="${cellClass(s2Cls)}">${!isNaN(s2v)?fmtLapTime(s2v):'-'}</td>
-        <td class="${cellClass(s3Cls)}">${!isNaN(s3v)?fmtLapTime(s3v):'-'}</td>
-        <td class="${cellClass(lapCls)}">${fmtLapTime(l.time)}</td>
-      `;
-      tb.appendChild(tr);
-    });
-    t.appendChild(tb); block.appendChild(t); container.appendChild(block);
-  });
-  wrap.appendChild(container);
-  return wrap;
-}
+/* renderRaceLapsGrid agora vem de js/charts/race-laps.js */
 
-function renderFastestLapsLists(s){
-  const wrap = document.createElement('div');
-  wrap.className='dualListGrid';
-  const allLaps = [];
-  s.drivers.forEach(d=>{
-    d.laps.forEach(l=>{
-      if (l.pit==='1') return;
-      const t = parseLapSeconds(l);
-      if (t!==null) allLaps.push({driver:d.name, vehicle:d.carType||d.carClass||'-', time:t});
-    });
-  });
-  allLaps.sort((a,b)=>a.time-b.time);
-  const top20 = allLaps.slice(0,20);
-  const fastest = top20.length ? top20[0].time : null;
-  const card1 = document.createElement('div');
-  card1.className='chartCard';
-  card1.innerHTML = '<div class="chartTitle">🏁 Top 20 voltas mais rápidas</div>';
-  if (!top20.length) card1.innerHTML += '<div class="empty">Sem voltas.</div>';
-  else {
-    const t1 = document.createElement('table');
-    t1.className='incTable';
-    t1.innerHTML = '<thead><tr><th>#</th><th>Piloto</th><th>Veículo</th><th>Tempo</th><th>Gap</th></tr></thead>';
-    const tb1 = document.createElement('tbody');
-    top20.forEach((r,i)=>{
-      const gap = i===0 ? '-' : '+'+(r.time-fastest).toFixed(3);
-      tb1.innerHTML += `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`;
-    });
-    t1.appendChild(tb1); card1.appendChild(t1);
-  }
-  const perDriver = s.drivers.map(d=>{
-    const personal = driverPersonalRecords(d);
-    return personal.bestLap!==null ? {driver:d.name, vehicle:d.carType||d.carClass||'-', time:personal.bestLap} : null;
-  }).filter(Boolean).sort((a,b)=>a.time-b.time);
-  const fastest2 = perDriver.length ? perDriver[0].time : null;
-  const card2 = document.createElement('div');
-  card2.className='chartCard';
-  card2.innerHTML = '<div class="chartTitle">👤 Melhor volta por piloto</div>';
-  if (!perDriver.length) card2.innerHTML += '<div class="empty">Sem voltas.</div>';
-  else {
-    const t2 = document.createElement('table');
-    t2.className='incTable';
-    t2.innerHTML = '<thead><tr><th>#</th><th>Piloto</th><th>Veículo</th><th>Tempo</th><th>Gap</th></tr></thead>';
-    const tb2 = document.createElement('tbody');
-    perDriver.forEach((r,i)=>{
-      const gap = i===0 ? '-' : '+'+(r.time-fastest2).toFixed(3);
-      tb2.innerHTML += `<tr><td>${i+1}</td><td>${esc(r.driver)}</td><td class="small">${esc(r.vehicle)}</td><td>${fmtLapTime(r.time)}</td><td>${gap}</td></tr>`;
-    });
-    t2.appendChild(tb2); card2.appendChild(t2);
-  }
-  wrap.appendChild(card1); wrap.appendChild(card2);
-  return wrap;
-}
+/* renderFastestLapsLists agora vem de js/charts/fastest-laps.js */
 
-function renderConsistency(s){
-  const wrap = document.createElement('div');
-  const eligibleDrivers = s.drivers.filter(d => !isSupportDriver(d) && !/dnf|dq|dsq/i.test(d.status || ''));
-  const excludedRetirees = s.drivers.filter(d => !isSupportDriver(d) && /dnf|dq|dsq/i.test(d.status || ''));
-  const rows = eligibleDrivers.map(d=>{
-    const c = computeConsistency(d);
-    return c ? Object.assign({name:d.name}, c) : null;
-  }).filter(Boolean);
-  const card = document.createElement('div');
-  card.className='chartCard';
-  const retireeNote = excludedRetirees.length
-    ? `<div class="hint" style="display:block;margin-bottom:10px;padding:8px 12px;background:rgba(255,59,59,.08);border-left:2px solid var(--danger);">⚠️ ${excludedRetirees.length} piloto${excludedRetirees.length>1?'s':''} fora da análise (abandono/DQ): ` + excludedRetirees.map(d=>`<b style="color:var(--text)">${esc(d.name)}</b>`).join(', ') + '.</div>'
-    : '';
-  card.innerHTML = '<div class="chartTitle">📈 Consistência de ritmo</div>' +
-    '<span class="hint" style="display:block;margin-bottom:10px;">Melhor volta vs. média das demais válidas. Ignora pit, 1ª volta e voltas >21s da melhor. <b style="color:var(--accent)">Só pilotos que cruzaram a bandeirada.</b></span>' +
-    retireeNote;
-  if (!rows.length){
-    card.innerHTML += '<div class="empty">Nenhum piloto elegível com voltas suficientes.</div>';
-    wrap.appendChild(card); return wrap;
-  }
-  rows.sort((a,b)=>b.pct-a.pct);
-  const t = document.createElement('table');
-  t.className='incTable';
-  t.innerHTML = '<thead><tr><th>Piloto</th><th>Consistência</th><th>Melhor volta</th><th>Média (excl. melhor)</th><th>Voltas</th></tr></thead>';
-  const tb = document.createElement('tbody');
-  rows.forEach(r=>{
-    const color = r.pct>=95 ? 'var(--green)' : (r.pct>=85 ? 'var(--accent2)' : 'var(--danger)');
-    tb.innerHTML += `<tr><td>${esc(r.name)}</td><td><b style="color:${color}">${r.pct.toFixed(2)}%</b></td><td>${fmtLapTime(r.best)}</td><td>${fmtLapTime(r.avgNonBest)}</td><td>${r.count}</td></tr>`;
-  });
-  t.appendChild(tb); card.appendChild(t);
-  wrap.appendChild(card); return wrap;
-}
+/* renderConsistency agora vem de js/charts/consistency.js */
 
 /* DRIVER_PALETTE agora vem de js/config.js */
 function driverColorAt(idx){ return DRIVER_PALETTE[idx % DRIVER_PALETTE.length]; }
