@@ -111,7 +111,7 @@ export function generateSessionSummary(s, excluded){
         const t = totals.find(r => r.name === d.name);
         let gapText = '—';
         if (i > 0 && leader && t && t.laps === leader.laps) gapText = `+${fmtLapTime(t.total - leader.total)}`;
-        return `${icons[i]} <b>${esc(d.name)}</b> <span style="color:var(--muted)">(${gapText})</span>`;
+        return `${icons[i]} <b>${esc(d.name)}</b> <span class="txt-muted">(${gapText})</span>`;
       }).join(' · ');
       insights.push({ icon:'🏅', sev:'ok', title:'Pódio completo', detail: podiumText + '.' });
     }
@@ -136,7 +136,7 @@ export function generateSessionSummary(s, excluded){
     const allLaps = [];
     finishers.forEach(d => {
       d.laps.forEach(l => {
-        if (l.pit === '1') return;
+        if (l.pit) return;
         const t = parseLapSeconds(l);
         if (t !== null) allLaps.push({driver: d.name, time: t});
       });
@@ -147,7 +147,7 @@ export function generateSessionSummary(s, excluded){
       const fastest = top[0].time;
       insights.push({
         icon:'⚡', sev:'info', title:'Top 5 voltas mais rápidas',
-        detail: top.map((r, i) => `<b>${esc(r.driver)}</b> ${fmtLapTime(r.time)}${i === 0 ? '' : ` <span style="color:var(--muted)">(+${(r.time - fastest).toFixed(3)})</span>`}`).join(' · ') + '.'
+        detail: top.map((r, i) => `<b>${esc(r.driver)}</b> ${fmtLapTime(r.time)}${i === 0 ? '' : ` <span class="txt-muted">(+${(r.time - fastest).toFixed(3)})</span>`}`).join(' · ') + '.'
       });
     }
   }
@@ -229,7 +229,7 @@ export function generateSessionSummary(s, excluded){
       const laps = d.lapsCount || d.laps.length || 0;
       const stLbl = /dq|dsq/i.test(d.status) ? 'DSQ' : 'DNF';
       const lapInfo = laps ? ` · ${laps} volta${laps > 1 ? 's' : ''}` : '';
-      return `<b>${esc(d.name)}</b> <span style="color:var(--muted)">(${stLbl}${lapInfo})</span>`;
+      return `<b>${esc(d.name)}</b> <span class="txt-muted">(${stLbl}${lapInfo})</span>`;
     }).join(', ');
     insights.push({
       icon:'🛑', sev:'danger',

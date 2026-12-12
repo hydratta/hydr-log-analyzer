@@ -35,7 +35,7 @@ export function renderRaceLapsGrid(s){
     const tb = document.createElement('tbody');
     d.laps.forEach(l=>{
       const tr = document.createElement('tr');
-      const isPit = l.pit==='1';
+      const isPit = l.pit;
       const lapCls = classifyLapCell(l, isRace, records, personal);
       const s1v = parseFloat(l.s1), s2v = parseFloat(l.s2), s3v = parseFloat(l.s3);
       const s1Cls = isPit ? 'pit' : classifySectorCell(s1v,'s1',records,personal);

@@ -5,6 +5,7 @@
 
 import { renderCharts } from '../charts/index.js';
 import { detectSessionEvents, sessionIsEmpty } from '../core/achievements.js';
+import { eventKey, isEmptyLog } from '../core/events.js';
 import { state } from '../state.js';
 import { text } from '../utils/dom.js';
 import { esc, fmtDateTime, fmtRaceClock } from '../utils/format.js';
@@ -17,21 +18,42 @@ import { renderClassification } from './tables/classification.js';
 import { renderIncidents } from './tables/incidents.js';
 import { renderPenalties } from './tables/penalties.js';
 
+/** Mostrar ou não os arquivos vazios (restarts abortados) na barra de abas. */
+let mostrarVazios = false;
+
 export function buildDashboard(){
   const fileTabs = document.getElementById('fileTabs');
   const fileBlocks = document.getElementById('fileBlocks');
   fileTabs.innerHTML=''; fileBlocks.innerHTML='';
+  mostrarVazios = false;
+  const grupos = new Set(state.analyzedLogs.map(eventKey)).size;
+  let grupoAtual = null;
   state.analyzedLogs.forEach((log, i)=>{
+    // Rótulo do evento antes do primeiro arquivo de cada rodada (só quando há mais de uma)
+    const chave = eventKey(log);
+    if (grupos > 1 && chave !== grupoAtual){
+      grupoAtual = chave;
+      const rotulo = document.createElement('div');
+      rotulo.className = 'fileGroupLabel';
+      rotulo.dataset.grupo = chave;
+      rotulo.textContent = chave;
+      fileTabs.appendChild(rotulo);
+    }
     const tab = document.createElement('div');
     tab.className='fileTab'+(i===0?' active':'');
+    tab.dataset.grupo = chave;
+    tab.tabIndex = 0;
     tab.textContent = log.fileName;
     // Arquivo em que todas as sessões estão sem voltas (típico de restart abortado)
-    if (log.sessions && log.sessions.length && log.sessions.every(sessionIsEmpty)) {
+    if (isEmptyLog(log)) {
       tab.textContent = log.fileName + ' · vazio';
       tab.classList.add('fileTabEmpty');
+      tab.dataset.vazio = '1';
       tab.title = 'Nenhum piloto completou voltas neste arquivo (provavelmente um restart abortado)';
     }
-    tab.onclick = ()=>{ state.activeState.fileIdx = i; switchFileTab(i); };
+    const ativar = ()=>{ state.activeState.fileIdx = i; switchFileTab(i); };
+    tab.onclick = ativar;
+    tab.onkeydown = (e)=>{ if (e.key==='Enter' || e.key===' '){ e.preventDefault(); ativar(); } };
     fileTabs.appendChild(tab);
     const block = document.createElement('div');
     block.className='fileBlock'+(i===0?' active':'');
@@ -46,6 +68,53 @@ export function buildDashboard(){
     }
     fileBlocks.appendChild(block);
   });
+
+  // Botão para mostrar/ocultar arquivos vazios (só quando há vazios e também arquivos com voltas)
+  const vazios = state.analyzedLogs.filter(isEmptyLog).length;
+  const temNaoVazio = state.analyzedLogs.some(l => !isEmptyLog(l));
+  if (vazios > 0 && temNaoVazio){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fileTabsToggle';
+    btn.id = 'fileTabsToggle';
+    btn.onclick = ()=>{ mostrarVazios = !mostrarVazios; aplicarVisibilidadeAbas(); };
+    fileTabs.appendChild(btn);
+  }
+  aplicarVisibilidadeAbas();
+}
+
+/** Oculta (ou mostra) os arquivos vazios, esconde rótulos de evento sem abas visíveis
+ *  e troca para o primeiro arquivo visível se o atual ficou oculto. */
+function aplicarVisibilidadeAbas(){
+  const fileTabs = document.getElementById('fileTabs');
+  const btn = document.getElementById('fileTabsToggle');
+  const abas = [...document.querySelectorAll('.fileTab')];
+  const ocultar = !mostrarVazios;
+  abas.forEach(t => t.classList.toggle('fileTabHidden', ocultar && t.dataset.vazio === '1'));
+
+  // Rótulos: escondidos quando a rodada não tem nenhuma aba visível
+  const rotulos = [...fileTabs.querySelectorAll('.fileGroupLabel')];
+  rotulos.forEach(r => {
+    const temVisivel = abas.some(t => t.dataset.grupo === r.dataset.grupo && !t.classList.contains('fileTabHidden'));
+    r.classList.toggle('fileTabHidden', !temVisivel);
+  });
+
+  if (btn){
+    const n = state.analyzedLogs.filter(isEmptyLog).length;
+    btn.textContent = mostrarVazios ? `Ocultar ${n} vazio${n>1?'s':''}` : `Mostrar ${n} vazio${n>1?'s':''}`;
+    btn.setAttribute('aria-pressed', mostrarVazios ? 'true' : 'false');
+  }
+
+  // Se a aba ativa ficou oculta, ativa a primeira visível
+  const idxAtivo = state.activeState.fileIdx;
+  const ativa = abas[idxAtivo];
+  if (ativa && ativa.classList.contains('fileTabHidden')){
+    const primeira = abas.findIndex(t => !t.classList.contains('fileTabHidden'));
+    if (primeira !== -1){
+      state.activeState.fileIdx = primeira;
+      switchFileTab(primeira);
+    }
+  }
 }
 
 export function switchFileTab(i){
@@ -189,12 +258,12 @@ export function renderSessionPanel(s, fileIdx, si, meta){
   else { formatLabel = 'Duração planejada'; formatValue = '-'; }
 
   // Setup fixo
-  const fsRaw = (meta.fixedSetups || '').trim();
-  const fixedSetupText = fsRaw === '1' ? 'Sim' : (fsRaw === '0' ? 'Não' : '-');
-  const fixedSetupCard = fsRaw === '1' ? 'danger' : (fsRaw === '0' ? 'ok' : '');
-  const fixedSetupColor = fsRaw === '1' ? 'var(--danger)' : (fsRaw === '0' ? 'var(--green)' : 'var(--muted)');
-  const fsTooltip = fsRaw === '1' ? 'FixedSetups = 1 — pilotos NÃO podem alterar o setup'
-    : (fsRaw === '0' ? 'FixedSetups = 0 — setup livre' : 'Não informado no log');
+  const fs = meta.fixedSetups; // true | false | null (não informado)
+  const fixedSetupText = fs === true ? 'Sim' : (fs === false ? 'Não' : '-');
+  const fixedSetupCard = fs === true ? 'danger' : (fs === false ? 'ok' : '');
+  const fixedSetupColor = fs === true ? 'var(--danger)' : (fs === false ? 'var(--green)' : 'var(--muted)');
+  const fsTooltip = fs === true ? 'FixedSetups = 1 — pilotos NÃO podem alterar o setup'
+    : (fs === false ? 'FixedSetups = 0 — setup livre' : 'Não informado no log');
 
   const stats = document.createElement('div');
   stats.className='statGrid';
@@ -213,14 +282,13 @@ export function renderSessionPanel(s, fileIdx, si, meta){
 
   // Configurações do servidor
   const otherSettings = [];
-  const mfr = (meta.mechFailRate || '').trim(), dmg = (meta.damageMult || '').trim();
-  const fuel = (meta.fuelMult || '').trim(), tire = (meta.tireMult || '').trim();
-  const upg = (meta.fixedUpgrades || '').trim();
-  if (mfr !== '') otherSettings.push(`<span data-tooltip="MechFailRate — multiplicador de falhas mecânicas (0 = sem falhas)"><span style="color:var(--muted)">Falha mecânica:</span> <b>${mfr === '0' ? 'Desligado' : esc(mfr)+'×'}</b></span>`);
-  if (dmg !== '') otherSettings.push(`<span data-tooltip="DamageMult — % de dano aplicado"><span style="color:var(--muted)">Dano:</span> <b>${esc(dmg)}%</b></span>`);
-  if (fuel !== '') otherSettings.push(`<span data-tooltip="FuelMult — multiplicador de consumo"><span style="color:var(--muted)">Combustível:</span> <b>${esc(fuel)}×</b></span>`);
-  if (tire !== '') otherSettings.push(`<span data-tooltip="TireMult — multiplicador de desgaste"><span style="color:var(--muted)">Pneus:</span> <b>${esc(tire)}×</b></span>`);
-  if (upg === '1') otherSettings.push(`<span data-tooltip="FixedUpgrades = 1"><span style="color:var(--muted)">Upgrades fixos:</span> <b style="color:var(--danger)">Sim</b></span>`);
+  const mfr = meta.mechFailRate, dmg = meta.damageMult;
+  const fuel = meta.fuelMult, tire = meta.tireMult;
+  if (mfr !== null) otherSettings.push(`<span data-tooltip="MechFailRate — multiplicador de falhas mecânicas (0 = sem falhas)"><span class="txt-muted">Falha mecânica:</span> <b>${mfr === 0 ? 'Desligado' : esc(mfr)+'×'}</b></span>`);
+  if (dmg !== null) otherSettings.push(`<span data-tooltip="DamageMult — % de dano aplicado"><span class="txt-muted">Dano:</span> <b>${esc(dmg)}%</b></span>`);
+  if (fuel !== null) otherSettings.push(`<span data-tooltip="FuelMult — multiplicador de consumo"><span class="txt-muted">Combustível:</span> <b>${esc(fuel)}×</b></span>`);
+  if (tire !== null) otherSettings.push(`<span data-tooltip="TireMult — multiplicador de desgaste"><span class="txt-muted">Pneus:</span> <b>${esc(tire)}×</b></span>`);
+  if (meta.fixedUpgrades === true) otherSettings.push(`<span data-tooltip="FixedUpgrades = 1"><span class="txt-muted">Upgrades fixos:</span> <b class="txt-danger">Sim</b></span>`);
   if (otherSettings.length){
     const settingsBar = document.createElement('div');
     settingsBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding:11px 16px;background:var(--card);border:1px solid var(--border);border-radius:2px;margin:-6px 0 18px;font-size:12.5px;';

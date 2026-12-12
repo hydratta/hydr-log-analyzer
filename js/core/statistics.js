@@ -8,16 +8,14 @@
 export function parseLapSeconds(l){
   if (!l || l.time===undefined || l.time===null) return null;
   if (l.control === 'ai' || l.control === 'mixed') return null; // volta pilotada (total ou parcialmente) pela IA
-  if (typeof l.time === 'string' && l.time.indexOf('-')>=0) return null;
-  const n = parseFloat(l.time);
-  return (isNaN(n) || n<=0) ? null : n;
+  return (typeof l.time !== 'number' || isNaN(l.time) || l.time<=0) ? null : l.time;
 }
 
 /** Volta ideal do piloto: soma dos melhores setores (S1+S2+S3), ignorando voltas de pit. */
 export function computeIdealLap(d) {
   let minS1 = Infinity, minS2 = Infinity, minS3 = Infinity;
   d.laps.forEach(l => {
-    if (l.pit === '1') return;
+    if (l.pit) return;
     const s1 = parseFloat(l.s1);
     const s2 = parseFloat(l.s2);
     const s3 = parseFloat(l.s3);
@@ -31,7 +29,7 @@ export function computeIdealLap(d) {
 
 /** Consistência de ritmo (0 a 100%) a partir das voltas úteis (até 21s acima da melhor). */
 export function computeConsistency(d){
-  const candidates = d.laps.filter(l => l.pit!=='1' && parseInt(l.num,10)!==1);
+  const candidates = d.laps.filter(l => !l.pit && parseInt(l.num,10)!==1);
   const times = candidates.map(parseLapSeconds).filter(t=>t!==null);
   if (!times.length) return null;
   const best = Math.min(...times);
@@ -71,7 +69,7 @@ export function computeStints(d){
     currentStint.laps.push(l);
     const t = parseLapSeconds(l);
     if (t !== null) currentStint.times.push(t);
-    if (l.pit === '1'){
+    if (l.pit){
       stints.push(currentStint);
       currentStint = {laps: [], times: []};
     }
@@ -99,13 +97,13 @@ export function computeStints(d){
 
 /** Paradas nos boxes por piloto: quantidade e tempo total perdido (voltas de pit). */
 export function computePitStops(d) {
-  const greenLaps = d.laps.filter(l => l.pit !== '1' && parseLapSeconds(l) !== null);
+  const greenLaps = d.laps.filter(l => !l.pit && parseLapSeconds(l) !== null);
   if (!greenLaps.length) return [];
   const avgGreen = greenLaps.reduce((a,b)=> a + parseLapSeconds(b), 0) / greenLaps.length;
   
   const pits = [];
   d.laps.forEach(l => {
-    if (l.pit === '1') {
+    if (l.pit) {
       const t = parseLapSeconds(l);
       if (t !== null) {
         pits.push({

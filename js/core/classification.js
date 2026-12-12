@@ -12,7 +12,7 @@ export function computeSessionRecords(s){
   const bestSector = {s1:null, s2:null, s3:null};
   s.drivers.forEach(d=>{
     d.laps.forEach(l=>{
-      if (l.pit==='1') return;
+      if (l.pit) return;
       const t = parseLapSeconds(l);
       if (t!==null && (bestLap===null || t<bestLap)){ bestLap=t; bestLapDriver=d.name; }
       ['s1','s2','s3'].forEach(k=>{
@@ -27,7 +27,7 @@ export function driverPersonalRecords(d){
   let bestLap = null;
   const bestSector = {s1:null, s2:null, s3:null};
   d.laps.forEach(l=>{
-    if (l.pit==='1') return;
+    if (l.pit) return;
     const t = parseLapSeconds(l);
     if (t!==null && (bestLap===null || t<bestLap)) bestLap=t;
     ['s1','s2','s3'].forEach(k=>{
@@ -39,7 +39,7 @@ export function driverPersonalRecords(d){
 }
 
 export function classifyLapCell(l, isRace, records, personal){
-  if (l.pit==='1') return 'pit';
+  if (l.pit) return 'pit';
   const t = parseLapSeconds(l);
   if (t===null) return 'invalid';
   const isFirstLap = parseInt(l.num,10)===1;
@@ -108,7 +108,7 @@ export function computeTimeRetiredMap(s){
           } else {
         const gap = r.total - leaderTotal;
         html = gap < 0.001
-          ? '<b style="color:var(--accent2)">Líder</b>'
+          ? '<b class="txt-accent2">Líder</b>'
           : `<span data-tooltip="Gap para o líder">+${fmtLapTime(gap)}</span>`;
       }
     }

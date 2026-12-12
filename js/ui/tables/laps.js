@@ -52,13 +52,13 @@ export function renderLapsTable(d){
     const lapPosRaw = parseInt(l.pos,10);
     const lapPosDisplay = (!isNaN(lapPosRaw) && lapPosRaw>0 && lapPosRaw<=50) ? lapPosRaw : '-';
     tr.innerHTML = `
-      <td>${l.num}${l.pit==='1'?'<span class="pitTag">PIT</span>':''}${l.control==='ai'?'<span class="pitTag" title="Volta pilotada pela IA: não conta para recordes">IA</span>':''}${l.control==='mixed'?'<span class="pitTag" title="Volta com controle misto (piloto e IA): não conta para recordes">MISTO</span>':''}</td>
+      <td>${l.num}${l.pit?'<span class="pitTag">PIT</span>':''}${l.control==='ai'?'<span class="pitTag" title="Volta pilotada pela IA: não conta para recordes">IA</span>':''}${l.control==='mixed'?'<span class="pitTag" title="Volta com controle misto (piloto e IA): não conta para recordes">MISTO</span>':''}</td>
       <td>${lapPosDisplay}</td>
       <td class="${s1Class}">${!isNaN(s1v)?fmtLapTime(s1v):'-'}</td>
       <td class="${s2Class}">${!isNaN(s2v)?fmtLapTime(s2v):'-'}</td>
       <td class="${s3Class}">${!isNaN(s3v)?fmtLapTime(s3v):'-'}</td>
       <td>${fmtLapTime(l.time)}</td>
-      <td>${l.fuel ? (parseFloat(l.fuel)*100).toFixed(1)+'%' : '-'}</td>
+      <td>${l.fuel !== null ? (l.fuel*100).toFixed(1)+'%' : '-'}</td>
     `;
     tb.appendChild(tr);
   });

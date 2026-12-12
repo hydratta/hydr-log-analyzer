@@ -6,10 +6,11 @@
 import { driverColorAt } from '../config.js';
 import { text } from '../utils/dom.js';
 import { esc } from '../utils/format.js';
+import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
 
 export function renderFuelChart(s){
   const wrap = document.createElement('div');
-  const withFuel = s.drivers.filter(d => d.laps.some(l => l.fuel));
+  const withFuel = s.drivers.filter(d => d.laps.some(l => l.fuel !== null));
   const card = document.createElement('div');
   card.className = 'chartCard';
   if (!withFuel.length){
@@ -164,27 +165,13 @@ export function renderFuelChart(s){
       // Ordena do tanque mais cheio (maior %) para o mais vazio
       lapData.sort((a, b) => b.val - a.val);
 
-      let html = `<div class="gapsTooltipDriver" style="margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">Volta ${hoverLap}</div>`;
-      lapData.forEach((d) => {
-        const pctVal = (d.val * 100).toFixed(1);
-        html += `<div class="gapsTooltipRow" style="margin-top:4px;">
-          <span style="display:flex;align-items:center;gap:6px;">
-            <span style="width:8px;height:8px;border-radius:50%;background:${d.color};display:inline-block;"></span>
-            ${esc(d.name)}
-          </span>
-          <b>${pctVal}%</b>
-        </div>`;
-      });
-      tooltip.innerHTML = html;
+      tooltip.innerHTML = tooltipVoltaHtml(hoverLap, lapData.map(d => ({
+        color: d.color,
+        name: d.name,
+        valor: `${(d.val * 100).toFixed(1)}%`
+      })));
       tooltip.style.display = 'block';
-
-      let tx = mouseX + 15;
-      let ty = e.clientY - rect.top + 15;
-      if (tx + 220 > rect.width) tx = mouseX - 230;
-      if (ty + tooltip.offsetHeight > rect.height) ty = rect.height - tooltip.offsetHeight - 10;
-      
-      tooltip.style.left = tx + 'px';
-      tooltip.style.top = ty + 'px';
+      posicionarTooltip(tooltip, mouseX, e.clientY, rect, 220);
     };
 
     svgBox.onmouseleave = () => {

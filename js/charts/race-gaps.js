@@ -7,6 +7,7 @@ import { driverColorAt } from '../config.js';
 import { parseLapSeconds } from '../core/statistics.js';
 import { text } from '../utils/dom.js';
 import { esc } from '../utils/format.js';
+import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
 
 export function renderRaceGaps(s){
   const wrap = document.createElement('div');
@@ -229,27 +230,14 @@ export function renderRaceGaps(s){
       // Ordena: Posição (P1 primeiro) ou Gap (0s primeiro)
       lapData.sort((a, b) => a.val - b.val);
 
-      let html = `<div class="gapsTooltipDriver" style="margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">Volta ${hoverLap}</div>`;
-      lapData.forEach((d) => {
-        const valText = mode === 'pos' ? `P${d.val}` : `+${d.val.toFixed(3)}s`;
-        html += `<div class="gapsTooltipRow" style="margin-top:4px;">
-          <span style="display:flex;align-items:center;gap:6px;">
-            <span style="width:8px;height:8px;border-radius:50%;background:${d.color};display:inline-block;"></span>
-            ${esc(d.name)}
-          </span>
-          <b style="color:${mode === 'pos' && d.val === 1 ? 'var(--accent2)' : 'inherit'}">${valText}</b>
-        </div>`;
-      });
-      tooltip.innerHTML = html;
+      tooltip.innerHTML = tooltipVoltaHtml(hoverLap, lapData.map(d => ({
+        color: d.color,
+        name: d.name,
+        valor: mode === 'pos' ? `P${d.val}` : `+${d.val.toFixed(3)}s`,
+        destaque: mode === 'pos' && d.val === 1
+      })));
       tooltip.style.display = 'block';
-
-      let tx = mouseX + 15;
-      let ty = e.clientY - rect.top + 15;
-      if (tx + 230 > rect.width) tx = mouseX - 240;
-      if (ty + tooltip.offsetHeight > rect.height) ty = rect.height - tooltip.offsetHeight - 10;
-      
-      tooltip.style.left = tx + 'px';
-      tooltip.style.top = ty + 'px';
+      posicionarTooltip(tooltip, mouseX, e.clientY, rect, 230);
     };
 
     svgBox.onmouseleave = () => {

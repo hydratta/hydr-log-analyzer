@@ -13,7 +13,7 @@ export function renderFastestLapsLists(s){
   const allLaps = [];
   s.drivers.forEach(d=>{
     d.laps.forEach(l=>{
-      if (l.pit==='1') return;
+      if (l.pit) return;
       const t = parseLapSeconds(l);
       if (t!==null) allLaps.push({driver:d.name, vehicle:d.carType||d.carClass||'-', time:t});
     });

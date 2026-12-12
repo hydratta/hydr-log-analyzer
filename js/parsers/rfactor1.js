@@ -9,6 +9,13 @@ import { num, sessionLabel, text } from '../utils/dom.js';
 /** Normaliza nomes de pilotos: remove espaços extras (ex.: "Enrique  Hydratta" -> "Enrique Hydratta"). */
 const normName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
+/** Número real, ou null se vazio/inválido. */
+const numOrNull = s => { const n = parseFloat(s); return isNaN(n) ? null : n; };
+/** Inteiro real, ou null se vazio/inválido. */
+const intOrNull = s => { const n = parseInt(s, 10); return isNaN(n) ? null : n; };
+/** Flag '1'/'0' do rFactor -> true/false; vazio ou outro valor -> null. */
+const flagOrNull = s => (s === '1' ? true : (s === '0' ? false : null));
+
 export function parseIncidentText(raw){
   const m = raw.match(/^(.*?)\((\d+)\)\s+reported contact\s+\(([\d.]+)\)\s+with\s+(.*)$/i);
   if (!m) return {driver: null, driverNum: null, severity: 0, targetType:'other', targetLabel: raw, isVehicle:false};
@@ -159,11 +166,11 @@ export function parseDriver(driverEl){
   const laps = [];
   for (const lapEl of driverEl.getElementsByTagName('Lap')){
     laps.push({
-      num: lapEl.getAttribute('num'), pos: lapEl.getAttribute('p'),
-      et: lapEl.getAttribute('et'),
-      s1: lapEl.getAttribute('s1'), s2: lapEl.getAttribute('s2'), s3: lapEl.getAttribute('s3'),
-      fuel: lapEl.getAttribute('fuel'), pit: lapEl.getAttribute('pit'),
-      time: lapEl.textContent.trim()
+      num: intOrNull(lapEl.getAttribute('num')), pos: intOrNull(lapEl.getAttribute('p')),
+      et: numOrNull(lapEl.getAttribute('et')),
+      s1: numOrNull(lapEl.getAttribute('s1')), s2: numOrNull(lapEl.getAttribute('s2')), s3: numOrNull(lapEl.getAttribute('s3')),
+      fuel: numOrNull(lapEl.getAttribute('fuel')), pit: lapEl.getAttribute('pit') === '1',
+      time: numOrNull(lapEl.textContent)
     });
   }
   // Controle por volta (ControlAndAids startLap/endLap): 'player' | 'ai' | 'mixed' | 'unknown'.
@@ -184,43 +191,40 @@ export function parseDriver(driverEl){
   const isNotDriverLap = l => l.control === 'ai' || l.control === 'mixed';
 
   // Melhor volta: se a do rFactor foi pilotada pela IA (ou mista), recalcula só com voltas do piloto.
-  let bestLap = text(driverEl,'BestLapTime');
-  const blv = parseFloat(bestLap);
-  if (!isNaN(blv) && laps.some(l => isNotDriverLap(l) && Math.abs(parseFloat(l.time) - blv) < 0.0005)){
-    const own = laps.filter(l => !isNotDriverLap(l)).map(l => parseFloat(l.time)).filter(v => !isNaN(v) && v > 0);
-    bestLap = own.length ? String(Math.min(...own)) : '';
+  let bestLap = numOrNull(text(driverEl,'BestLapTime'));
+  if (bestLap !== null && laps.some(l => isNotDriverLap(l) && l.time !== null && Math.abs(l.time - bestLap) < 0.0005)){
+    const own = laps.filter(l => !isNotDriverLap(l) && l.time !== null && l.time > 0).map(l => l.time);
+    bestLap = own.length ? Math.min(...own) : null;
   }
 
   // Tempo oficial de chegada (só existe em corridas terminadas) e fim da última volta
   // (horário da sessão: et da última volta + seu tempo), usado como estimativa quando não há FinishTime.
-  const ftRaw = parseFloat(text(driverEl,'FinishTime'));
-  const sortedLaps = laps.slice().sort((a,b) => (parseInt(a.num,10)||0) - (parseInt(b.num,10)||0));
+  const finishTime = numOrNull(text(driverEl,'FinishTime'));
+  const sortedLaps = laps.slice().sort((a,b) => (a.num||0) - (b.num||0));
   const lastLap = sortedLaps[sortedLaps.length - 1];
   let lastLapEnd = null;
   if (lastLap){
-    const et = parseFloat(lastLap.et);
-    const t = parseFloat(lastLap.time);
-    const valid = laps.map(l => parseFloat(l.time)).filter(v => !isNaN(v) && v > 0);
+    const valid = laps.map(l => l.time).filter(v => v !== null && v > 0);
     const avg = valid.length ? valid.reduce((a,b)=>a+b,0) / valid.length : null;
-    const lapT = (!isNaN(t) && t > 0) ? t : avg;
-    if (!isNaN(et) && lapT !== null) lastLapEnd = et + lapT;
+    const lapT = (lastLap.time !== null && lastLap.time > 0) ? lastLap.time : avg;
+    if (lastLap.et !== null && lapT !== null) lastLapEnd = lastLap.et + lapT;
   }
 
   const posRaw = text(driverEl,'Position');
   return {
-    finishTime: isNaN(ftRaw) ? null : ftRaw,
+    finishTime,
     lastLapEnd,
     name: normName(text(driverEl,'Name')) || '(sem nome)',
     isAI: text(driverEl,'isPlayer') === '0', // pilotos da IA (sessões offline)
     carType: text(driverEl,'CarType'), carClass: text(driverEl,'CarClass'),
     carNumber: text(driverEl,'CarNumber'), team: text(driverEl,'TeamName'),
-    gridPos: text(driverEl,'GridPos'),
+    gridPos: intOrNull(text(driverEl,'GridPos')),
     position: posRaw ? parseInt(posRaw,10) : 9999,
-    classPosition: text(driverEl,'ClassPosition'),
-    points: text(driverEl,'Points'),
+    classPosition: intOrNull(text(driverEl,'ClassPosition')),
+    points: intOrNull(text(driverEl,'Points')),
     bestLap,
-    lapsCount: text(driverEl,'Laps'),
-    pitstops: text(driverEl,'Pitstops') || '0',
+    lapsCount: intOrNull(text(driverEl,'Laps')),
+    pitstops: intOrNull(text(driverEl,'Pitstops')) || 0,
     status: text(driverEl,'FinishStatus') || 'None',
     dnfReason: text(driverEl,'DNFReason'),
     aids: parseControlAndAids(driverEl),
@@ -260,8 +264,8 @@ export function parseSession(tag, sessionEl){
   const session = {
     tag, label: sessionLabel(tag),
     dateTime: text(sessionEl,'TimeString'),
-    minutes: text(sessionEl,'Minutes'),
-    lapsPlanned: text(sessionEl,'Laps'),
+    minutes: intOrNull(text(sessionEl,'Minutes')),
+    lapsPlanned: intOrNull(text(sessionEl,'Laps')),
     chat, incidents, scores, penalties, drivers
   };
   enrichIncidentsWithLaps(session);
@@ -278,12 +282,12 @@ export function parseLogXML(xmlText, fileName){
     serverName: text(rr,'ServerName'), playerFile: text(rr,'PlayerFile'),
     timeString: text(rr,'TimeString'), mod: text(rr,'Mod'),
     trackVenue: text(rr,'TrackVenue'), trackCourse: text(rr,'TrackCourse'),
-    trackEvent: text(rr,'TrackEvent'), trackLength: text(rr,'TrackLength'),
-    raceLaps: text(rr,'RaceLaps'), vehiclesAllowed: text(rr,'VehiclesAllowed'),
+    trackEvent: text(rr,'TrackEvent'), trackLength: numOrNull(text(rr,'TrackLength')),
+    raceLaps: intOrNull(text(rr,'RaceLaps')), vehiclesAllowed: text(rr,'VehiclesAllowed'),
     gameVersion: text(rr,'GameVersion'),
-    fixedSetups: text(rr,'FixedSetups'), fixedUpgrades: text(rr,'FixedUpgrades'),
-    mechFailRate: text(rr,'MechFailRate'), damageMult: text(rr,'DamageMult'),
-    fuelMult: text(rr,'FuelMult'), tireMult: text(rr,'TireMult')
+    fixedSetups: flagOrNull(text(rr,'FixedSetups')), fixedUpgrades: flagOrNull(text(rr,'FixedUpgrades')),
+    mechFailRate: numOrNull(text(rr,'MechFailRate')), damageMult: numOrNull(text(rr,'DamageMult')),
+    fuelMult: numOrNull(text(rr,'FuelMult')), tireMult: numOrNull(text(rr,'TireMult'))
   };
   const sessions = [];
   const knownMeta = ['Setting','ServerName','PlayerFile','DateTime','TimeString','Mod','Season',
@@ -296,7 +300,7 @@ export function parseLogXML(xmlText, fileName){
       catch(err){
         console.error('Erro ao interpretar sessão', child.tagName, err);
         sessions.push({tag:child.tagName, label:sessionLabel(child.tagName)+' (erro)',
-          dateTime:'', minutes:'', lapsPlanned:'', chat:[], incidents:[], scores:[], penalties:[], drivers:[],
+          dateTime:'', minutes:null, lapsPlanned:null, chat:[], incidents:[], scores:[], penalties:[], drivers:[],
           parseError:(err&&err.message)||String(err)});
       }
     }

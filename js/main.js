@@ -4,6 +4,7 @@
 
 import { SEVERITY_THRESHOLDS } from './config.js';
 import { computeSessionRecords, computeTimeRetiredMap, isSupportDriver } from './core/classification.js';
+import { sortLogsByEvent } from './core/events.js';
 import { computeConsistency, computeIdealLap } from './core/statistics.js';
 import { register, parseLog } from './parsers/index.js';
 import rfactor1Parser from './parsers/rfactor1/index.js';
@@ -83,6 +84,7 @@ analyzeBtn.addEventListener('click', async ()=>{
       state.analyzedLogs.push({error:'Erro ao ler o arquivo: '+(err && err.message ? err.message : err), fileName:f.name});
     }
   }
+  state.analyzedLogs = sortLogsByEvent(state.analyzedLogs);
   loadingFileName.textContent = 'montando o painel...';
   await new Promise(r=>setTimeout(r, 30));
   try {

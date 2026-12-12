@@ -17,7 +17,7 @@ export function renderStints(s){
   const card = document.createElement('div');
   card.className = 'chartCard';
   card.innerHTML = '<div class="chartTitle">🛞 Análise de stints</div>' +
-    '<span class="hint" style="display:block;margin-bottom:12px;">Voltas agrupadas entre pit stops. <b style="color:var(--accent)">Apenas pilotos que cruzaram a bandeirada.</b> Degradação = slope linear (positivo = perdendo ritmo).</span>';
+    '<span class="hint" style="display:block;margin-bottom:12px;">Voltas agrupadas entre pit stops. <b class="txt-accent">Apenas pilotos que cruzaram a bandeirada.</b> Degradação = slope linear (positivo = perdendo ritmo).</span>';
 
   finishers.forEach(d=>{
     const stints = computeStints(d);

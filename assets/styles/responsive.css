@@ -126,12 +126,9 @@ table.classTable th, table.classTable td,
     min-width: 600px; /* Mantém o gráfico legível no mobile */
   }
 
-  /* Esconde colunas menos importantes da tabela de classificação principal */
-  .classTable th:nth-child(5), .classTable td:nth-child(5), /* Vehicle */
-  .classTable th:nth-child(9), .classTable td:nth-child(9), /* Ideal */
-  .classTable th:nth-child(10), .classTable td:nth-child(10), /* Consistency */
-  .classTable th:nth-child(11), .classTable td:nth-child(11), /* Led */
-  .classTable th:nth-child(12), .classTable td:nth-child(12)  /* Pits */ {
+  /* Esconde colunas menos importantes da tabela de classificação principal.
+     As colunas recebem a classe .colOpcional no JS (classification.js), então não dependem da posição. */
+  .classTable .colOpcional {
     display: none;
   }
   

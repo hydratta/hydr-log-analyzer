@@ -1,0 +1,11 @@
+{
+  "name": "hydr-log-analyzer",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Analisador de logs do rFactor 1 para a BrF1 (roda no navegador, sem build).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/core.test.js",
+    "check": "node --check js/main.js"
+  }
+}

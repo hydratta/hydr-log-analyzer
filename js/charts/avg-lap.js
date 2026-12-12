@@ -32,9 +32,9 @@ export function renderAvgLapChart(s){
     const retirees = defaultExcluded.filter(r=>r.isRetiree && !r.isSupport);
     const supporters = defaultExcluded.filter(r=>r.isSupport);
     const parts = [];
-    if (retirees.length) parts.push('🚫 <b style="color:var(--text)">Não cruzaram a bandeirada</b> (desmarcados por padrão): ' + retirees.map(r=>`<b style="color:var(--text)">${esc(r.name)}</b>`).join(', ') + '.');
-    if (supporters.length) parts.push('🚗 <b style="color:var(--text)">Não competidores</b> (desmarcados por padrão): ' + supporters.map(r=>`<b style="color:var(--text)">${esc(r.name)}</b>`).join(', ') + '.');
-    parts.push('<span style="color:var(--muted)">Clique no checkbox ao lado do nome para reincluir.</span>');
+    if (retirees.length) parts.push('🚫 <b class="txt-text">Não cruzaram a bandeirada</b> (desmarcados por padrão): ' + retirees.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
+    if (supporters.length) parts.push('🚗 <b class="txt-text">Não competidores</b> (desmarcados por padrão): ' + supporters.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
+    parts.push('<span class="txt-muted">Clique no checkbox ao lado do nome para reincluir.</span>');
     note.innerHTML = parts.join('<br>');
     wrap.appendChild(note);
   }
@@ -64,7 +64,7 @@ export function renderAvgLapChart(s){
     const refPct = (maxAvg===minAvg || overallAvg===null) ? null : 12 + ((overallAvg-minAvg)/(maxAvg-minAvg))*88;
     card.innerHTML = '<div class="chartTitle">⏱️ Tempo médio por volta</div>' +
       '<span class="hint" style="display:block;margin-bottom:12px;">Desmarque um piloto para excluí-lo do cálculo. Pilotos que <b>não cruzaram a bandeirada</b> já vêm desmarcados.' +
-      (overallAvg!==null ? ` A linha <b style="color:var(--accent2)">amarela</b> marca a média geral (${fmtLapTime(overallAvg)}).` : '') +
+      (overallAvg!==null ? ` A linha <b class="txt-accent2">amarela</b> marca a média geral (${fmtLapTime(overallAvg)}).` : '') +
       '</span>';
     const chartEl = document.createElement('div');
     chartEl.className='barChart';

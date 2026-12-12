@@ -7,6 +7,7 @@ import { driverColorAt } from '../config.js';
 import { parseLapSeconds } from '../core/statistics.js';
 import { text } from '../utils/dom.js';
 import { esc, fmtLapTime } from '../utils/format.js';
+import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
 
 export function renderLapChart(s){
   const wrap = document.createElement('div');
@@ -25,7 +26,7 @@ export function renderLapChart(s){
     d.laps.slice().sort((a,b)=>parseInt(a.num,10)-parseInt(b.num,10)).forEach(l=>{
       const t = parseLapSeconds(l);
       if (t !== null) points.push({lap: parseInt(l.num,10), val: t});
-      if (l.pit === '1') pits.push(parseInt(l.num,10));
+      if (l.pit) pits.push(parseInt(l.num,10));
     });
     return {name: d.name, color: driverColorAt(idx), points, pits};
   });
@@ -213,28 +214,14 @@ export function renderLapChart(s){
       // Ordenar do mais rápido para o mais lento
       lapData.sort((a, b) => a.val - b.val);
 
-      let html = `<div class="gapsTooltipDriver" style="margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">Volta ${hoverLap}</div>`;
-      lapData.forEach((d, i) => {
-        html += `<div class="gapsTooltipRow" style="margin-top:4px;">
-          <span style="display:flex;align-items:center;gap:6px;">
-            <span style="width:8px;height:8px;border-radius:50%;background:${d.color};display:inline-block;"></span>
-            ${esc(d.name)} ${d.isPit ? '<span style="color:var(--blue);font-size:10px;">(PIT)</span>' : ''}
-          </span>
-          <b>${fmtLapTime(d.val)}</b>
-        </div>`;
-      });
-      tooltip.innerHTML = html;
+      tooltip.innerHTML = tooltipVoltaHtml(hoverLap, lapData.map(d => ({
+        color: d.color,
+        name: d.name,
+        extra: d.isPit ? '<span style="color:var(--blue);font-size:10px;">(PIT)</span>' : '',
+        valor: fmtLapTime(d.val)
+      })));
       tooltip.style.display = 'block';
-
-      // Posicionar o tooltip perto do mouse
-      let tx = mouseX + 15;
-      let ty = e.clientY - rect.top + 15;
-      // Prevenir corte nas bordas
-      if (tx + 220 > rect.width) tx = mouseX - 230;
-      if (ty + tooltip.offsetHeight > rect.height) ty = rect.height - tooltip.offsetHeight - 10;
-      
-      tooltip.style.left = tx + 'px';
-      tooltip.style.top = ty + 'px';
+      posicionarTooltip(tooltip, mouseX, e.clientY, rect, 220);
     };
 
     svgBox.onmouseleave = () => {

@@ -18,10 +18,10 @@ export function renderConsistency(s){
   const card = document.createElement('div');
   card.className='chartCard';
   const retireeNote = excludedRetirees.length
-    ? `<div class="hint" style="display:block;margin-bottom:10px;padding:8px 12px;background:rgba(255,59,59,.08);border-left:2px solid var(--danger);">⚠️ ${excludedRetirees.length} piloto${excludedRetirees.length>1?'s':''} fora da análise (abandono/DQ): ` + excludedRetirees.map(d=>`<b style="color:var(--text)">${esc(d.name)}</b>`).join(', ') + '.</div>'
+    ? `<div class="hint" style="display:block;margin-bottom:10px;padding:8px 12px;background:rgba(255,59,59,.08);border-left:2px solid var(--danger);">⚠️ ${excludedRetirees.length} piloto${excludedRetirees.length>1?'s':''} fora da análise (abandono/DQ): ` + excludedRetirees.map(d=>`<b class="txt-text">${esc(d.name)}</b>`).join(', ') + '.</div>'
     : '';
   card.innerHTML = '<div class="chartTitle">📈 Consistência de ritmo</div>' +
-    '<span class="hint" style="display:block;margin-bottom:10px;">Melhor volta vs. média das demais válidas. Ignora pit, 1ª volta e voltas >21s da melhor. <b style="color:var(--accent)">Só pilotos que cruzaram a bandeirada.</b></span>' +
+    '<span class="hint" style="display:block;margin-bottom:10px;">Melhor volta vs. média das demais válidas. Ignora pit, 1ª volta e voltas >21s da melhor. <b class="txt-accent">Só pilotos que cruzaram a bandeirada.</b></span>' +
     retireeNote;
   if (!rows.length){
     card.innerHTML += '<div class="empty">Nenhum piloto elegível com voltas suficientes.</div>';

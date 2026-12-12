@@ -28,7 +28,7 @@ export function renderPitStops(s){
   const card = document.createElement('div');
   card.className = 'chartCard';
   card.innerHTML = '<div class="chartTitle">⏱️ Tempo de Pit Stop</div>' +
-    '<span class="hint" style="display:block;margin-bottom:12px;">Estimativa do tempo perdido em cada parada (Tempo da volta de pit - Média de voltas normais do piloto). <b style="color:var(--accent)">Ordenado por quem perdeu menos tempo total.</b></span>';
+    '<span class="hint" style="display:block;margin-bottom:12px;">Estimativa do tempo perdido em cada parada (Tempo da volta de pit - Média de voltas normais do piloto). <b class="txt-accent">Ordenado por quem perdeu menos tempo total.</b></span>';
 
   if (!rows.length) {
     card.innerHTML += '<div class="empty">Nenhum pit stop registrado nesta sessão.</div>';
@@ -50,7 +50,7 @@ export function renderPitStops(s){
     tr.innerHTML = `
       <td><b>${esc(r.name)}</b></td>
       <td>${r.count}</td>
-      <td><b style="color:var(--danger)">+${fmtLapTime(r.totalLost)}</b></td>
+      <td><b class="txt-danger">+${fmtLapTime(r.totalLost)}</b></td>
       <td>${detailHtml}</td>
     `;
     tbody.appendChild(tr);

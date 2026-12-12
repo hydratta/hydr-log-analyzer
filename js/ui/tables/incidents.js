@@ -121,7 +121,7 @@ export function renderIncidents(s){
     topClashes.forEach(c => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><b>${esc(c.a)}</b> <span style="color:var(--muted)">vs</span> <b>${esc(c.b)}</b></td>
+        <td><b>${esc(c.a)}</b> <span class="txt-muted">vs</span> <b>${esc(c.b)}</b></td>
         <td><span class="lapPill">${c.count} toque${c.count > 1 ? 's' : ''}</span></td>
         <td><span class="sevPill ${severityClass(c.severity)}">${c.severity.toFixed(2)} · ${severityLabel(c.severity)}</span></td>
       `;

@@ -305,3 +305,25 @@
   .pos-badge.p2 { background: rgba(192, 192, 192, 0.2); color: #c0c0c0; border-color: #c0c0c0; }
   .pos-badge.p3 { background: rgba(205, 127, 50, 0.2); color: #cd7f32; border-color: #cd7f32; }
   .official-points-highlight { font-weight: 800; color: var(--accent2); font-size: 15px; }
+/* ═══════════════════════════════════════════════════════════════════
+   SIMULADOR DE GRID: destaque de linhas alteradas e texto só para leitor de tela
+   ═══════════════════════════════════════════════════════════════════ */
+.official-table tr.changed td:first-child { box-shadow: inset 3px 0 0 var(--accent2); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Arquivo sem voltas (restart abortado): aba esmaecida */
+.fileTab.fileTabEmpty { opacity: .55; font-style: italic; }
+.fileTab.fileTabHidden, .fileGroupLabel.fileTabHidden { display: none; }
+.fileGroupLabel { align-self: center; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0 4px 0 10px; }
+.fileTabsToggle { align-self: center; background: none; border: 1px dashed var(--border); color: var(--muted); font: inherit; font-size: 12px; padding: 7px 12px; border-radius: var(--radius-btn); cursor: pointer; }
+.fileTabsToggle:hover { color: var(--text); border-color: #444; }
+.fileTabsToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Cores de texto usadas por estilos inline antigos (substituem style="color:var(--x)") */
+.txt-muted { color: var(--muted); }
+.txt-text { color: var(--text); }
+.txt-danger { color: var(--danger); }
+.txt-accent { color: var(--accent); }
+.txt-accent2 { color: var(--accent2); }
+.txt-green { color: var(--green); }
+.txt-purple { color: var(--purple); }
+.txt-blue { color: var(--blue); }

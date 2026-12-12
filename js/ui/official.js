@@ -249,9 +249,9 @@ export const OfficialResults = (function() {
 
     resultsBody.innerHTML = results.map(d => {
       let penStr = [];
-      if (d.timePenalty > 0) penStr.push(`<span style="color:var(--danger)">+${d.timePenalty}s</span>`);
-      if (d.posPenalty > 0) penStr.push(`<span style="color:var(--danger)">-${d.posPenalty} pos</span>`);
-      if (d.isFastestLap && fastestLapPoint) penStr.push(`<span style="color:var(--purple)">⭐ VL</span>`);
+      if (d.timePenalty > 0) penStr.push(`<span class="txt-danger">+${d.timePenalty}s</span>`);
+      if (d.posPenalty > 0) penStr.push(`<span class="txt-danger">-${d.posPenalty} pos</span>`);
+      if (d.isFastestLap && fastestLapPoint) penStr.push(`<span class="txt-purple">⭐ VL</span>`);
 
       const posClass = d.finalPos === 1 ? 'p1' : (d.finalPos === 2 ? 'p2' : (d.finalPos === 3 ? 'p3' : ''));
       const finalTimeStr = d.finalTime !== null ? fmtLapTime(d.finalTime) : '<span class="small" title="Sem tempo oficial de chegada neste log">—</span>';
