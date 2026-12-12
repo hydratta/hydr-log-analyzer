@@ -1,0 +1,51 @@
+/* ==========================================================
+   ESTILO DO PÔSTER PARA SCREENSHOT (COMPLETO)
+   ========================================================== */
+#screenshotPoster {
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 1500px; /* Largura bem grande para caber todas as colunas */
+  background: #0a0a0a;
+  padding: 40px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #e8e8e8;
+  z-index: 9999;
+}
+
+/* Cabeçalho do Pôster */
+.poster-header { margin-bottom: 25px; border-bottom: 2px solid #2a2a2a; padding-bottom: 20px; }
+.poster-title { font-size: 36px; font-weight: 800; color: #4488ff; letter-spacing: -1px; }
+.poster-subtitle { font-size: 16px; color: #aab4c9; margin-top: 5px; font-weight: 600; }
+
+/* Grid de Informações Chave (Server, Pista, Voltas...) */
+.poster-info-grid {
+  display: flex; gap: 30px; margin-top: 15px; background: #111; padding: 15px 20px; border-radius: 4px; border: 1px solid #2a2a2a;
+}
+.poster-info-item { display: flex; flex-direction: column; gap: 4px; }
+.poster-info-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+.poster-info-value { font-size: 15px; font-weight: 700; color: #fff; }
+
+/* Tabela Completa */
+.poster-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.poster-table th { text-align: left; padding: 10px 8px; color: #666; font-size: 11px; text-transform: uppercase; border-bottom: 2px solid #333; }
+.poster-table td { padding: 10px 8px; border-bottom: 1px solid #1f1f1f; vertical-align: middle; white-space: nowrap; }
+.poster-table tr:nth-child(even) { background: rgba(255,255,255,0.03); }
+
+/* Destaques da Tabela */
+.poster-pos { font-size: 16px; font-weight: 800; color: #ffb020; width: 40px; text-align: center;}
+.poster-pos.p1 { color: #ffd93d; text-shadow: 0 0 10px rgba(255,217,61,0.3); }
+.poster-pos.p2 { color: #c0c0c0; }
+.poster-pos.p3 { color: #cd7f32; }
+
+.poster-driver { font-weight: 700; font-size: 15px; color: #fff; min-width: 180px; }
+.poster-small { font-size: 11px; color: #666; }
+.poster-green { color: #00ff88; font-weight: 700; }
+.poster-purple { color: #8b5cf6; font-weight: 700; }
+.poster-red { color: #ff3b3b; font-weight: 700; }
+
+/* Aids no Pôster */
+.poster-aids { display: flex; flex-wrap: wrap; gap: 3px; max-width: 180px; }
+.poster-aid-tag { padding: 2px 5px; font-size: 10px; font-weight: 800; border-radius: 2px; background: #252e3f; color: #aab4c9; }
+
+.poster-footer { margin-top: 30px; text-align: center; font-size: 12px; color: #444; border-top: 1px solid #2a2a2a; padding-top: 20px; }

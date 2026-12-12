@@ -1,0 +1,227 @@
+
+  /* ==========================================================
+     RESPONSIVIDADE (Telas menores empilham as colunas)
+     ========================================================== */
+  @media (max-width: 1024px) {
+    .official-body-scroll { flex-direction: column; overflow-y: auto; }
+    .official-sidebar { width: 100%; overflow-y: visible; }
+    .official-main-content { min-height: 500px; }
+  }
+
+/* ==========================================================================
+   OVERHAUL DE ACESSIBILIDADE E RESPONSIVIDADE (MONITORES E MOBILE)
+   ========================================================================== */
+
+/* 1. DEFINIÇÃO DE ESCALA FLUIDA GLOBAL */
+
+/* Container principal se adapta a 1800px em monitores grandes, mas mantém margem no mobile */
+.container, .topbar, .fileTabsWrap, .content {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+}
+
+/* 2. BOTÕES E MENUS MAIS INTELIGENTES */
+.topbar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topbar .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topbar .actions button {
+  flex: 1 1 auto; /* Botões crescem igualmente se faltar espaço */
+  white-space: nowrap;
+  font-size: var(--fluid-small);
+}
+
+/* 3. TABELAS RESISTENTES (Scroll Horizontal no Mobile) */
+/* Envolve todas as tabelas em um container com scroll em vez de quebrar o layout */
+.table-wrap, .scrollWrap, .official-table-wrapper, .logBox {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch; /* Scroll suave no iOS */
+}
+
+table.classTable, .incTable, .official-table, .raceLapsTable {
+  font-size: var(--fluid-small);
+  white-space: nowrap; /* Impede que o texto quebre feio, forçando o scroll */
+}
+
+table.classTable th, table.classTable td,
+.incTable th, .incTable td,
+.official-table th, .official-table td {
+  padding: clamp(4px, 0.8vw, 12px) clamp(6px, 1.2vw, 16px);
+}
+
+/* 4. MODAIS EM TELA CHEIA NO CELULAR */
+.modalBox, .official-modal-box, .compareModalBox {
+  max-height: 95vh;
+  max-width: 95vw;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 5. RESPONSIVIDADE ESTRITA PARA CELULARES (Até 768px) */
+@media (max-width: 768px) {
+  /* Header e Logo */
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+  }
+  .topbar .actions {
+    width: 100%;
+    flex-direction: column;
+  }
+  .topbar .actions button {
+    width: 100%;
+  }
+
+  /* Abas de Sessões (Race, Qualy, etc) ficam roláveis */
+  .sessionTabs, .fileTabs, .subnav, .chartsNav {
+    display: flex;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .sessionTab, .fileTab, .subnav button, .chartsNav button {
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+
+  /* O painel de Resultados Oficiais vira uma coluna só */
+  .official-body-scroll {
+    flex-direction: column;
+    padding: 10px;
+  }
+  .official-sidebar {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  
+  /* Grid de inputs de pontos fica com 5 colunas (P1 a P5) */
+  .points-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  /* Os cards de estatísticas empilham */
+  .statGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Os gráficos (SVG) ficam roláveis horizontalmente para não esmagar */
+  .gapsChartWrap {
+    flex-direction: column;
+  }
+  .gapsChartSvgBox {
+    overflow-x: auto;
+  }
+  .gapsChartSvgBox svg {
+    min-width: 600px; /* Mantém o gráfico legível no mobile */
+  }
+
+  /* Esconde colunas menos importantes da tabela de classificação principal */
+  .classTable th:nth-child(5), .classTable td:nth-child(5), /* Vehicle */
+  .classTable th:nth-child(9), .classTable td:nth-child(9), /* Ideal */
+  .classTable th:nth-child(10), .classTable td:nth-child(10), /* Consistency */
+  .classTable th:nth-child(11), .classTable td:nth-child(11), /* Led */
+  .classTable th:nth-child(12), .classTable td:nth-child(12)  /* Pits */ {
+    display: none;
+  }
+  
+  /* O Modal de Comparação de Pilotos vira coluna única */
+  .compareGrid {
+    grid-template-columns: 1fr;
+  }
+  .compareColumn {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Ajustes finos nos botões de ação do painel */
+  .summaryBtn {
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+}
+
+/* 6. RESPONSIVIDADE PARA MONITORES GRANDES (Aproveitamento de Espaço) */
+@media (min-width: 1920px) {
+  /* Em monitores grandes, damos mais respiro aos cards */
+  .container {
+    padding: 30px 50px;
+  }
+  .statGrid {
+    gap: 20px;
+  }
+  .statCard {
+    padding: 20px;
+  }
+  .statCard .value {
+    font-size: 24px;
+  }
+  /* Tabelas ganham mais altura de linha para leitura confortável */
+  table.classTable th, table.classTable td,
+  .official-table th, .official-table td {
+    padding: 14px 18px;
+  }
+}
+
+/* ==========================================================================
+   AJUSTES DA TABELA DE CLASSIFICAÇÃO (ZEBRADO E ALTURA PADRONIZADA)
+   ========================================================================== */
+
+/* 1. Reduzir o espaçamento entre as linhas para ficar compacto */
+table.classTable tbody td {
+  padding: 2px 8px !important; /* Quase sem espaçamento interno */
+  height: 38px; /* Trava a altura exata de todas as linhas */
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+/* 2. Efeito Zebrado (Listras alternadas) */
+table.classTable tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* Garantir que o hover não apague o zebrado de forma estranha */
+table.classTable tbody tr:hover td {
+  background-color: rgba(68, 136, 255, 0.08) !important; 
+}
+
+/* 3. Consertar a coluna de Aids para não esticar a linha */
+.aidsBadges {
+  display: flex;
+  flex-wrap: wrap; 
+  gap: 2px; /* Espaço mínimo entre as badges */
+  align-items: flex-start;
+  align-content: flex-start;
+  max-height: 28px; /* Limita a 2 fileiras de altura */
+  overflow: hidden; /* Esconde o que passar de 2 fileiras */
+  min-width: 140px;
+}
+
+/* Esconder a barra de rolagem horizontal das Aids (fica mais limpo) */
+.aidsBadges::-webkit-scrollbar {
+  display: none;
+}
+.aidsBadges {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Deixar as badges um pouquinho mais compactas */
+.aidTag {
+  padding: 0px 3px;
+  font-size: 8.5px; /* Fonte bem pequena */
+  font-weight: 800;
+  line-height: 1.4;
+  border-radius: 1px;
+}

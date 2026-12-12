@@ -1,0 +1,9 @@
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);height:100%;}
+  body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;letter-spacing:0;background:var(--bg);min-height:100vh;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:#0f0f0f;}
+  ::-webkit-scrollbar-thumb{background:#333;border-radius:0;}
+body {
+  font-size: var(--fluid-text);
+}
