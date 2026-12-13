@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { cellClass, classifyLapCell, classifySectorCell, computeSessionRecords, driverPersonalRecords } from '../core/classification.js';
+import { t } from '../i18n/index.js';
 import { esc, fmtLapTime } from '../utils/format.js';
 
 export function renderRaceLapsGrid(s){
@@ -13,14 +14,14 @@ export function renderRaceLapsGrid(s){
   const legend = document.createElement('div');
   legend.className='lapLegend';
   legend.innerHTML = `
-    <span class="legendItem"><i class="sw lc-bad"></i>Bad lap (&gt;107%${isRace?', exclui 1ª volta':''})</span>
-    <span class="legendItem"><i class="sw lc-personal"></i>Melhor pessoal</span>
-    <span class="legendItem"><i class="sw lc-record"></i>Recorde da sessão</span>
-    <span class="legendItem"><i class="sw lc-invalid"></i>Inválida</span>
-    <span class="legendItem"><i class="sw lc-pit"></i>(P) Pit lap</span>
+    <span class="legendItem"><i class="sw lc-bad"></i>${t('rl.bad')}${isRace?t('rl.badRace'):''})</span>
+    <span class="legendItem"><i class="sw lc-personal"></i>${t('rl.personal')}</span>
+    <span class="legendItem"><i class="sw lc-record"></i>${t('rl.record')}</span>
+    <span class="legendItem"><i class="sw lc-invalid"></i>${t('rl.invalid')}</span>
+    <span class="legendItem"><i class="sw lc-pit"></i>${t('rl.pit')}</span>
   `;
   wrap.appendChild(legend);
-  if (!s.drivers.length){ wrap.innerHTML += '<div class="empty">Sem dados.</div>'; return wrap; }
+  if (!s.drivers.length){ wrap.innerHTML += '<div class="empty">' + t('common.noData') + '</div>'; return wrap; }
   const container = document.createElement('div');
   container.className='raceLapsScroll';
   s.drivers.forEach(d=>{
@@ -29,9 +30,9 @@ export function renderRaceLapsGrid(s){
     const block = document.createElement('div');
     block.className='raceLapsDriverBlock';
     block.innerHTML = `<div class="raceLapsDriverName">${esc(d.name)}</div>`;
-    const t = document.createElement('table');
-    t.className='raceLapsTable';
-    t.innerHTML = '<thead><tr><th>Volta</th><th>S1</th><th>S2</th><th>S3</th><th>Tempo</th></tr></thead>';
+    const tabela = document.createElement('table');
+    tabela.className='raceLapsTable';
+    tabela.innerHTML = '<thead><tr><th>' + t('rl.lap') + '</th><th>S1</th><th>S2</th><th>S3</th><th>' + t('common.time') + '</th></tr></thead>';
     const tb = document.createElement('tbody');
     d.laps.forEach(l=>{
       const tr = document.createElement('tr');
@@ -50,7 +51,7 @@ export function renderRaceLapsGrid(s){
       `;
       tb.appendChild(tr);
     });
-    t.appendChild(tb); block.appendChild(t); container.appendChild(block);
+    tabela.appendChild(tb); block.appendChild(tabela); container.appendChild(block);
   });
   wrap.appendChild(container);
   return wrap;

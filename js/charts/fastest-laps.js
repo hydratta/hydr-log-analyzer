@@ -5,6 +5,7 @@
 
 import { driverPersonalRecords } from '../core/classification.js';
 import { parseLapSeconds } from '../core/statistics.js';
+import { t } from '../i18n/index.js';
 import { esc, fmtLapTime } from '../utils/format.js';
 
 export function renderFastestLapsLists(s){
@@ -23,12 +24,12 @@ export function renderFastestLapsLists(s){
   const fastest = top20.length ? top20[0].time : null;
   const card1 = document.createElement('div');
   card1.className='chartCard';
-  card1.innerHTML = '<div class="chartTitle">🏁 Top 20 voltas mais rápidas</div>';
-  if (!top20.length) card1.innerHTML += '<div class="empty">Sem voltas.</div>';
+  card1.innerHTML = '<div class="chartTitle">' + t('fast.top20') + '</div>';
+  if (!top20.length) card1.innerHTML += '<div class="empty">' + t('common.noLaps') + '</div>';
   else {
     const t1 = document.createElement('table');
     t1.className='incTable';
-    t1.innerHTML = '<thead><tr><th>#</th><th>Piloto</th><th>Veículo</th><th>Tempo</th><th>Gap</th></tr></thead>';
+    t1.innerHTML = '<thead><tr><th>#</th><th>' + t('common.driver') + '</th><th>' + t('common.vehicle') + '</th><th>' + t('common.time') + '</th><th>Gap</th></tr></thead>';
     const tb1 = document.createElement('tbody');
     top20.forEach((r,i)=>{
       const gap = i===0 ? '-' : '+'+(r.time-fastest).toFixed(3);
@@ -43,12 +44,12 @@ export function renderFastestLapsLists(s){
   const fastest2 = perDriver.length ? perDriver[0].time : null;
   const card2 = document.createElement('div');
   card2.className='chartCard';
-  card2.innerHTML = '<div class="chartTitle">👤 Melhor volta por piloto</div>';
-  if (!perDriver.length) card2.innerHTML += '<div class="empty">Sem voltas.</div>';
+  card2.innerHTML = '<div class="chartTitle">' + t('fast.perDriver') + '</div>';
+  if (!perDriver.length) card2.innerHTML += '<div class="empty">' + t('common.noLaps') + '</div>';
   else {
     const t2 = document.createElement('table');
     t2.className='incTable';
-    t2.innerHTML = '<thead><tr><th>#</th><th>Piloto</th><th>Veículo</th><th>Tempo</th><th>Gap</th></tr></thead>';
+    t2.innerHTML = '<thead><tr><th>#</th><th>' + t('common.driver') + '</th><th>' + t('common.vehicle') + '</th><th>' + t('common.time') + '</th><th>Gap</th></tr></thead>';
     const tb2 = document.createElement('tbody');
     perDriver.forEach((r,i)=>{
       const gap = i===0 ? '-' : '+'+(r.time-fastest2).toFixed(3);

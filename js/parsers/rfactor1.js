@@ -5,6 +5,7 @@
 
 import { parseLapSeconds } from '../core/statistics.js';
 import { num, sessionLabel, text } from '../utils/dom.js';
+import { t } from '../i18n/index.js';
 
 /** Normaliza nomes de pilotos: remove espaços extras (ex.: "Enrique  Hydratta" -> "Enrique Hydratta"). */
 const normName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -275,9 +276,9 @@ export function parseSession(tag, sessionEl){
 export function parseLogXML(xmlText, fileName){
   const parser = new DOMParser();
   const xml = parser.parseFromString(xmlText, 'application/xml');
-  if (xml.getElementsByTagName('parsererror').length) return {error:'Não foi possível interpretar este arquivo XML.', fileName};
+  if (xml.getElementsByTagName('parsererror').length) return {error: t('err.xml'), fileName};
   const rr = xml.getElementsByTagName('RaceResults')[0];
-  if (!rr) return {error:'Estrutura de log rFactor não encontrada (tag <RaceResults> ausente).', fileName};
+  if (!rr) return {error: t('err.noRace'), fileName};
   const meta = {
     serverName: text(rr,'ServerName'), playerFile: text(rr,'PlayerFile'),
     timeString: text(rr,'TimeString'), mod: text(rr,'Mod'),

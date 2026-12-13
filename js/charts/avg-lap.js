@@ -5,6 +5,7 @@
 
 import { isSupportDriver } from '../core/classification.js';
 import { parseLapSeconds } from '../core/statistics.js';
+import { t } from '../i18n/index.js';
 import { esc, fmtLapTime } from '../utils/format.js';
 
 export function renderAvgLapChart(s){
@@ -17,7 +18,7 @@ export function renderAvgLapChart(s){
     return {name: d.name, avg, count: times.length, isRetiree: isRetiree(d), isSupport: isNonCompetitor(d)};
   }).filter(r=>r.avg!==null && r.count>0);
   if (!allRows.length){
-    wrap.innerHTML = '<div class="empty">Sem voltas cronometradas suficientes para gerar gráficos nesta sessão.</div>';
+    wrap.innerHTML = '<div class="empty">' + t('avg.empty') + '</div>';
     return wrap;
   }
   allRows.sort((a,b)=>a.avg-b.avg);
@@ -32,9 +33,9 @@ export function renderAvgLapChart(s){
     const retirees = defaultExcluded.filter(r=>r.isRetiree && !r.isSupport);
     const supporters = defaultExcluded.filter(r=>r.isSupport);
     const parts = [];
-    if (retirees.length) parts.push('🚫 <b class="txt-text">Não cruzaram a bandeirada</b> (desmarcados por padrão): ' + retirees.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
-    if (supporters.length) parts.push('🚗 <b class="txt-text">Não competidores</b> (desmarcados por padrão): ' + supporters.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
-    parts.push('<span class="txt-muted">Clique no checkbox ao lado do nome para reincluir.</span>');
+    if (retirees.length) parts.push(t('avg.retirees') + retirees.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
+    if (supporters.length) parts.push(t('avg.supporters') + supporters.map(r=>`<b class="txt-text">${esc(r.name)}</b>`).join(', ') + '.');
+    parts.push('<span class="txt-muted">' + t('avg.reinclude') + '</span>');
     note.innerHTML = parts.join('<br>');
     wrap.appendChild(note);
   }
@@ -51,20 +52,20 @@ export function renderAvgLapChart(s){
       overallAvg = totalCount ? totalTime/totalCount : null;
     }
     if (!included.length){
-      summary.innerHTML = '<div class="empty">Nenhum piloto marcado — selecione ao menos um na lista abaixo.</div>';
+      summary.innerHTML = '<div class="empty">' + t('avg.noneChecked') + '</div>';
     } else {
       const sortedIncluded = included.slice().sort((a,b)=>a.avg-b.avg);
       summary.innerHTML = `
-        <div class="statCard ok"><div class="label">Média geral (${included.length} de ${allRows.length} pilotos)</div><div class="value">${fmtLapTime(overallAvg)}</div></div>
-        <div class="statCard"><div class="label">Ritmo mais forte</div><div class="value" style="font-size:15px">${esc(sortedIncluded[0].name)}</div></div>
-        <div class="statCard"><div class="label">Ritmo mais fraco</div><div class="value" style="font-size:15px">${esc(sortedIncluded[sortedIncluded.length-1].name)}</div></div>
-        <div class="statCard danger"><div class="label">Amplitude</div><div class="value">${fmtLapTime(sortedIncluded[sortedIncluded.length-1].avg-sortedIncluded[0].avg)}</div></div>
+        <div class="statCard ok"><div class="label">${t('avg.overall', { inc: included.length, total: allRows.length })}</div><div class="value">${fmtLapTime(overallAvg)}</div></div>
+        <div class="statCard"><div class="label">${t('avg.strongest')}</div><div class="value" style="font-size:15px">${esc(sortedIncluded[0].name)}</div></div>
+        <div class="statCard"><div class="label">${t('avg.weakest')}</div><div class="value" style="font-size:15px">${esc(sortedIncluded[sortedIncluded.length-1].name)}</div></div>
+        <div class="statCard danger"><div class="label">${t('avg.range')}</div><div class="value">${fmtLapTime(sortedIncluded[sortedIncluded.length-1].avg-sortedIncluded[0].avg)}</div></div>
       `;
     }
     const refPct = (maxAvg===minAvg || overallAvg===null) ? null : 12 + ((overallAvg-minAvg)/(maxAvg-minAvg))*88;
-    card.innerHTML = '<div class="chartTitle">⏱️ Tempo médio por volta</div>' +
-      '<span class="hint" style="display:block;margin-bottom:12px;">Desmarque um piloto para excluí-lo do cálculo. Pilotos que <b>não cruzaram a bandeirada</b> já vêm desmarcados.' +
-      (overallAvg!==null ? ` A linha <b class="txt-accent2">amarela</b> marca a média geral (${fmtLapTime(overallAvg)}).` : '') +
+    card.innerHTML = '<div class="chartTitle">' + t('avg.title') + '</div>' +
+      '<span class="hint" style="display:block;margin-bottom:12px;">' + t('avg.hint') + '' +
+      (overallAvg!==null ? ` ${t('avg.yellowLine', { t: fmtLapTime(overallAvg) })}` : '') +
       '</span>';
     const chartEl = document.createElement('div');
     chartEl.className='barChart';
@@ -78,9 +79,9 @@ export function renderAvgLapChart(s){
       const row = document.createElement('div');
       row.className = 'barRow'+(isExcluded?' excludedRow':'');
       row.innerHTML = `
-        <label class="barCheck" data-tooltip="${isExcluded?'Incluir':'Excluir'}"><input type="checkbox" ${isExcluded?'':'checked'}></label>
+        <label class="barCheck" data-tooltip="${isExcluded?t('avg.include'):t('avg.exclude')}"><input type="checkbox" ${isExcluded?'':'checked'}></label>
         <div class="barLabel">${isExcluded?'—':rank}. ${esc(r.name)}</div>
-        <div class="barTrack"><div class="barFill${(!isExcluded && rank===1)?' fastest':''}" style="width:${pct}%"></div>${refPct!==null?`<div class="barRefLine" style="left:${refPct}%" data-tooltip="Média geral: ${fmtLapTime(overallAvg)}"></div>`:''}</div>
+        <div class="barTrack"><div class="barFill${(!isExcluded && rank===1)?' fastest':''}" style="width:${pct}%"></div>${refPct!==null?`<div class="barRefLine" style="left:${refPct}%" data-tooltip="${t('avg.refLine', { t: fmtLapTime(overallAvg) })}"></div>`:''}</div>
         <div class="barValue">${fmtLapTime(r.avg)} <span class="small">(${r.count}v${diffText})</span></div>
       `;
       row.querySelector('input').addEventListener('change', (e)=>{

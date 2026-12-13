@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { computeSessionRecords, isSupportDriver } from './classification.js';
+import { t } from '../i18n/index.js';
 
 
 export function detectSessionEvents(s){
@@ -47,7 +48,7 @@ export function detectAchievements(s){
     }
     if (pos === 1 && grid === 1) items.push({label:'🏁 Pole to win', cls:''});
     else if (pos === 1) items.push({label:'🥇 Vitória', cls:''});
-    if (hasFastestLap && pos !== 1) items.push({label:'⚡ Volta mais rápida', cls:''});
+    if (hasFastestLap && pos !== 1) items.push({label:t('ach.fastest'), cls:''});
     if (grid === totalDrivers && pos && pos <= 5) items.push({label:'🚀 Remontada da última fila', cls:'gold'});
     if (items.length){
       achievements.push({driver: d.name, items});

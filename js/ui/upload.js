@@ -5,6 +5,7 @@
 
 import { state } from '../state.js';
 import { text } from '../utils/dom.js';
+import { t } from '../i18n/index.js';
 import { esc } from '../utils/format.js';
 import { analyzeBtn, fileListEl, loadingScreen, uploadScreen } from './refs.js';
 
@@ -42,7 +43,7 @@ export function showFatalError(err){
     banner.style.cssText = 'max-width:560px;margin:0 auto 14px;background:rgba(255,59,59,.12);border:1px solid var(--danger);color:#ffb0b0;padding:12px 16px;border-radius:2px;font-size:13px;text-align:left;';
     uploadScreen.insertBefore(banner, uploadScreen.firstChild);
   }
-  banner.innerHTML = '⚠️ <b>Não foi possível montar o painel.</b><br>Detalhe técnico: ' +
+  banner.innerHTML = '⚠️ <b>' + t('error.panel') + '</b><br>' + t('error.detail') + ' ' +
     esc((err && err.message) ? err.message : String(err)) +
-    '<br><span class="small">Tente novamente ou envie os arquivos que travaram para ajuste do parser.</span>';
+    '<br><span class="small">' + t('error.retry') + '</span>';
 }

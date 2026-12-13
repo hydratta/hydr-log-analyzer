@@ -9,8 +9,6 @@
   }
 :root {
   /* Fontes base que crescem em telas grandes e diminuem em telas pequenas */
-  --fluid-h1: clamp(22px, 2.5vw, 32px);
-  --fluid-h2: clamp(18px, 1.8vw, 24px);
   --fluid-text: clamp(13px, 1.1vw, 16px);
   --fluid-small: clamp(11px, 0.9vw, 13px);
   --container-max: 1800px;

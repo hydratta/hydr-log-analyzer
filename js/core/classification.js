@@ -6,6 +6,7 @@
 import { esc, fmtLapTime } from '../utils/format.js';
 import { parseLapSeconds } from './statistics.js';
 import { LAP_CLASS_META } from '../config.js';
+import { t } from '../i18n/index.js';
 
 export function computeSessionRecords(s){
   let bestLap = null, bestLapDriver = null;
@@ -63,10 +64,16 @@ export function classifySectorCell(val, key, records, personal){
 export function computeTimeRetiredMap(s){
   const rows = s.drivers.map(d=>{
     const times = d.laps.map(parseLapSeconds).filter(t=>t!==null);
-    const total = times.length ? times.reduce((a,b)=>a+b,0) : null;
+    // Contagem oficial do log (<Laps>). Voltas sem tempo no XML ("--.----") não podem reduzir a contagem.
+    const official = parseInt(d.lapsCount, 10);
+    const lapsCount = Number.isFinite(official) && official > 0 ? official : times.length;
+    const avg = times.length ? times.reduce((a,b)=>a+b,0) / times.length : null;
+    // Voltas sem tempo utilizável recebem a média das voltas do piloto, para o total não ficar subestimado
+    const missing = Math.max(0, lapsCount - times.length);
+    const total = avg !== null ? times.reduce((a,b)=>a+b,0) + missing * avg : null;
     return {
       pos: (d.position && d.position!==9999) ? d.position : null,
-      name: d.name, total, lapsCount: times.length,
+      name: d.name, total, lapsCount,
       status: d.status || 'None', dnfReason: d.dnfReason || ''
     };
   });
@@ -86,7 +93,7 @@ export function computeTimeRetiredMap(s){
     let html = '<span class="small">-</span>';
     if (r.total!==null && leaderTotal!==null){
       if (r===leaderRow){
-        html = `<b style="color:var(--accent2)" data-tooltip="Tempo total de corrida">${fmtLapTime(r.total)}</b>`;
+        html = `<b style="color:var(--accent2)" data-tooltip="${t('cls.totalTip')}">${fmtLapTime(r.total)}</b>`;
           } else if (leaderLaps!==null && r.lapsCount < leaderLaps){
             const diff = leaderLaps - r.lapsCount;
             

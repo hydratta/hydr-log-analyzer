@@ -5,6 +5,7 @@
 
 import { isSupportDriver } from '../core/classification.js';
 import { esc, fmtLapTime } from '../utils/format.js';
+import { t } from '../i18n/index.js';
 
 export function renderSessionComparison(sessions){
   const wrap = document.createElement('div');
@@ -20,7 +21,7 @@ export function renderSessionComparison(sessions){
   const card = document.createElement('div');
   card.className='chartCard';
   card.innerHTML = '<div class="chartTitle">🔀 Comparação entre sessões</div>' +
-    '<span class="hint" style="display:block;margin-bottom:12px;">Melhor volta e posição final de cada piloto em cada sessão. Células vazias = piloto não participou (ou não completou a sessão).</span>';
+    '<span class="hint" style="display:block;margin-bottom:12px;">' + t('ses.hint') + '</span>';
 
   const scrollWrap = document.createElement('div');
   scrollWrap.style.cssText = 'overflow-x:auto;';
@@ -28,7 +29,7 @@ export function renderSessionComparison(sessions){
   table.className = 'cmpSessionTable';
   const thead = document.createElement('thead');
   const headerTr = document.createElement('tr');
-  headerTr.innerHTML = '<th>Piloto</th>' + sessions.map(s => `<th>${esc(s.label)}</th>`).join('');
+  headerTr.innerHTML = '<th>' + t('common.driver') + '</th>' + sessions.map(s => `<th>${esc(s.label)}</th>`).join('');
   thead.appendChild(headerTr);
   table.appendChild(thead);
 

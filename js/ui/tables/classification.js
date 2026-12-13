@@ -6,6 +6,7 @@
 import { computeSessionRecords, computeTimeRetiredMap } from '../../core/classification.js';
 import { computeConsistency, computeIdealLap, parseLapSeconds } from '../../core/statistics.js';
 import { text } from '../../utils/dom.js';
+import { t } from '../../i18n/index.js';
 import { esc, fmtLapTime } from '../../utils/format.js';
 import { openLapModal } from '../modals/lap.js';
 import { aidsBadgesHtml } from './laps.js';
@@ -13,7 +14,7 @@ import { aidsBadgesHtml } from './laps.js';
 export function renderClassification(s, fileIdx, si){
   const wrap = document.createElement('div');
   if (!s.drivers.length){
-    wrap.innerHTML = '<div class="empty">Sem dados de classificação para esta sessão.</div>';
+    wrap.innerHTML = '<div class="empty">' + t('cls.noData') + '</div>';
     return wrap;
   }
   const records = computeSessionRecords(s);
@@ -57,7 +58,7 @@ export function renderClassification(s, fileIdx, si){
   const controls = document.createElement('div');
   controls.className = 'filterRow';
   controls.style.marginBottom = '12px';
-  controls.innerHTML = `<input type="text" id="classSearch" placeholder="Buscar piloto...">`;
+  controls.innerHTML = `<input type="text" id="classSearch" placeholder="${t('cls.search')}">`;
   wrap.appendChild(controls);
 
   const scrollWrap = document.createElement('div');
@@ -67,19 +68,19 @@ export function renderClassification(s, fileIdx, si){
   const tbody = document.createElement('tbody');
 
   const headers = [
-    {key:'position', label:'Pos', tip:'Posição final na sessão'},
-    {key:'up', label:'Up', tip:'Posições ganhas (+) ou perdidas (-) vs grid (só em Race)'},
-    {key:'carNumber', label:'No', tip:'Número do carro'},
-    {key:'name', label:'Driver', tip:''},
-    {key:'carType', label:'Vehicle', tip:'Categoria/veículo', opcional:true},
-    {key:'laps', label:'Laps', tip:'Voltas completadas'},
-    {key:'totalTime', label:'Time / Retired', tip:'Tempo total do líder, gap, ou status de abandono'},
-    {key:'bestLap', label:'Best lap', tip:'Melhor volta'},
-    {key:'idealLap', label:'Ideal', tip:'Volta Ideal (soma dos melhores setores individuais)', opcional:true},
-    {key:'consistency', label:'Consistency', tip:'Consistência de ritmo', opcional:true},
-    {key:'led', label:'Led', tip:'Voltas em 1º lugar (só em Race)', opcional:true},
-    {key:'pits', label:'Pits', tip:'Número de pit stops', opcional:true},
-    {key:'aids', label:'Aids', tip:'Assistências em uso'}
+    {key:'position', label:t('cls.h.pos'), tip:t('cls.t.pos')},
+    {key:'up', label:t('cls.h.up'), tip:t('cls.t.up')},
+    {key:'carNumber', label:t('cls.h.no'), tip:t('cls.t.no')},
+    {key:'name', label:t('cls.h.driver'), tip:''},
+    {key:'carType', label:t('cls.h.vehicle'), tip:t('cls.t.vehicle'), opcional:true},
+    {key:'laps', label:t('cls.h.laps'), tip:t('cls.t.laps')},
+    {key:'totalTime', label:t('cls.h.time'), tip:t('cls.t.time')},
+    {key:'bestLap', label:t('cls.h.best'), tip:t('cls.t.best')},
+    {key:'idealLap', label:t('cls.h.ideal'), tip:t('cls.t.ideal'), opcional:true},
+    {key:'consistency', label:t('cls.h.consist'), tip:t('cls.t.consist'), opcional:true},
+    {key:'led', label:t('cls.h.led'), tip:t('cls.t.led'), opcional:true},
+    {key:'pits', label:t('cls.h.pits'), tip:t('cls.t.pits'), opcional:true},
+    {key:'aids', label:t('cls.h.aids'), tip:t('cls.t.aids')}
   ];
 
   function renderHeader(){
@@ -152,7 +153,7 @@ export function renderClassification(s, fileIdx, si){
 
       let upHtml = '<span class="small">-</span>';
       if (row.up !== null){
-        const tip = `Grid: P${parseInt(d.gridPos,10)} → Final: P${d.position}`;
+        const tip = `${t('cls.grid')}: P${parseInt(d.gridPos,10)} → ${t('cls.final')}: P${d.position}`;
         if (row.up > 0) upHtml = `<b style="color:var(--green)" data-tooltip="${tip}">+${row.up}</b>`;
         else if (row.up < 0) upHtml = `<b style="color:var(--danger)" data-tooltip="${tip}">${row.up}</b>`;
         else upHtml = `<span class="small" data-tooltip="${tip}">0</span>`;
@@ -180,10 +181,10 @@ export function renderClassification(s, fileIdx, si){
       const vehicleText = row.carType || '-';
 
       tr.innerHTML = `
-        <td class="pos" data-tooltip="${row.position===9999?'-':'Posição '+row.position}">${posCell}</td>
+        <td class="pos" data-tooltip="${row.position===9999?'-':t('cls.position')+' '+row.position}">${posCell}</td>
         <td>${upHtml}</td>
         <td>${row.carNumber || '-'}</td>
-        <td>${esc(d.name)}${d.isAI?' <span class="aidTag auto" data-tooltip="Piloto controlado pela IA (sessão offline)">IA</span>':''}${isFastest?' <span data-tooltip="Volta mais rápida da sessão">⭐</span>':''}</td>
+        <td>${esc(d.name)}${d.isAI?' <span class="aidTag auto" data-tooltip="'+t('cls.aiTip')+'">'+t('cls.ai')+'</span>':''}${isFastest?' <span data-tooltip="'+t('cls.fastestTip')+'">⭐</span>':''}</td>
         <td class="small">${esc(vehicleText)}</td>
         <td>${row.laps}</td>
         <td>${timeRetiredHtml}</td>

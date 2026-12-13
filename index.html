@@ -20,22 +20,22 @@
 
 <div id="uploadScreen">
   <div class="uploadBox">
-    <h1>🏁 BrF1 Log Analyzer</h1>
-    <p class="sub">Anexe um ou mais arquivos de log (.xml) de Practice, Qualifying, Warmup ou Race do rFactor</p>
+    <button class="langToggle" type="button"></button><h1>🏁 BrF1 Log Analyzer</h1>
+    <p class="sub" data-i18n="upload.sub">Anexe um ou mais arquivos de log (.xml) de Practice, Qualifying, Warmup ou Race do rFactor</p>
     <div class="dropzone" id="dropzone">
       <svg viewBox="0 0 24 24" fill="none" stroke="#ff3b3b" stroke-width="1.8"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
-      <div class="main">Clique ou arraste os arquivos .xml aqui</div>
-      <div class="hint">Você pode selecionar vários logs ao mesmo tempo</div>
+      <div class="main" data-i18n="upload.drop">Clique ou arraste os arquivos .xml aqui</div>
+      <div class="hint" data-i18n="upload.hint">Você pode selecionar vários logs ao mesmo tempo</div>
     </div>
     <input type="file" id="fileInput" accept=".xml" multiple>
     <div class="fileList" id="fileList"></div>
-    <button class="analyzeBtn" id="analyzeBtn" disabled>Analisar Logs</button>
+    <button class="analyzeBtn" id="analyzeBtn" disabled data-i18n="upload.analyze">Analisar Logs</button>
   </div>
 </div>
 
 <div id="loadingScreen">
   <div class="spinner"></div>
-  <p id="loadingStatus">Analisando <span class="file" id="loadingFileName">logs...</span></p>
+  <p id="loadingStatus"><span data-i18n="loading.analyzing">Analisando</span> <span class="file" id="loadingFileName">logs...</span></p>
 </div>
 
 <!-- ============ TELA 3: DASHBOARD ============ -->
@@ -43,8 +43,9 @@
   <div class="topbar">
     <div class="brand"><span class="dot"></span> Log Analyzer</div>
     <div class="actions">
-      <button id="screenshotBtn" style="margin-right: 10px;">📸 Salvar Imagem</button>
-      <button id="newAnalysisBtn">＋ Nova análise</button>
+      <button class="langToggle" type="button"></button>
+      <button id="screenshotBtn" data-i18n="topbar.screenshot">📸 Salvar Imagem</button>
+      <button id="newAnalysisBtn" data-i18n="topbar.newAnalysis">＋ Nova análise</button>
     </div>
   </div>
   <div class="fileTabsWrap"><div class="fileTabs" id="fileTabs"></div></div>
@@ -58,7 +59,7 @@
         <div class="modalTitle" id="lapModalTitle">Piloto</div>
         <div class="modalSubtitle" id="lapModalSubtitle"></div>
       </div>
-      <button class="modalClose" id="lapModalClose" aria-label="Fechar">✕</button>
+      <button class="modalClose" id="lapModalClose" aria-label="Fechar" data-i18n-aria-label="common.close">✕</button>
     </div>
     <div class="modalBody" id="lapModalBody"></div>
   </div>
@@ -68,24 +69,24 @@
   <div class="severityModalBox">
     <div class="modalHeader">
       <div>
-        <div class="modalTitle" id="severityModalTitle">Definir níveis de severidade</div>
-        <div class="modalSubtitle">Ajuste os limiares usados para classificar os incidentes</div>
+        <div class="modalTitle" id="severityModalTitle" data-i18n="severity.title">Definir níveis de severidade</div>
+        <div class="modalSubtitle" data-i18n="severity.subtitle">Ajuste os limiares usados para classificar os incidentes</div>
       </div>
-      <button class="modalClose" id="severityModalClose" aria-label="Fechar">✕</button>
+      <button class="modalClose" id="severityModalClose" aria-label="Fechar" data-i18n-aria-label="common.close">✕</button>
     </div>
     <div class="modalBody">
       <div class="severityField">
-        <label for="sevModerado">A partir de qual severidade um incidente é <b style="color:var(--accent2)">moderado</b>?</label>
+        <label for="sevModerado" data-i18n-html="severity.moderate">A partir de qual severidade um incidente é <b style="color:var(--accent2)">moderado</b>?</label>
         <input type="number" id="sevModerado" step="0.01" min="0" max="2">
       </div>
       <div class="severityField">
-        <label for="sevGrave">A partir de qual severidade um incidente é <b style="color:var(--danger)">grave</b>?</label>
+        <label for="sevGrave" data-i18n-html="severity.grave">A partir de qual severidade um incidente é <b style="color:var(--danger)">grave</b>?</label>
         <input type="number" id="sevGrave" step="0.01" min="0" max="2">
       </div>
-      <p class="small" style="margin-top:4px;">Valores abaixo do limiar de moderado continuam sendo classificados como leve. Ao confirmar, todos os incidentes são reclassificados automaticamente.</p>
+      <p class="small" style="margin-top:4px;" data-i18n="severity.note">Valores abaixo do limiar de moderado continuam sendo classificados como leve. Ao confirmar, todos os incidentes são reclassificados automaticamente.</p>
       <div class="severityModalActions">
-        <button class="sortBtn" id="severityModalCancel">Cancelar</button>
-        <button class="analyzeBtn" id="severityModalOk" style="width:auto;margin-top:0;padding:10px 22px;">OK, recalcular</button>
+        <button class="sortBtn" id="severityModalCancel" data-i18n="common.cancel">Cancelar</button>
+        <button class="analyzeBtn" id="severityModalOk" style="width:auto;margin-top:0;padding:10px 22px;" data-i18n="severity.ok">OK, recalcular</button>
       </div>
     </div>
   </div>
@@ -95,10 +96,10 @@
   <div class="summaryModalBox">
     <div class="modalHeader">
       <div>
-        <div class="modalTitle" id="summaryModalTitle">Resumo da sessão</div>
+        <div class="modalTitle" id="summaryModalTitle" data-i18n="summary.title">Resumo da sessão</div>
         <div class="modalSubtitle" id="summaryModalSubtitle"></div>
       </div>
-      <button class="modalClose" id="summaryModalClose" aria-label="Fechar">✕</button>
+      <button class="modalClose" id="summaryModalClose" aria-label="Fechar" data-i18n-aria-label="common.close">✕</button>
     </div>
     <div class="modalBody" id="summaryModalBody"></div>
   </div>
@@ -109,10 +110,10 @@
   <div class="compareModalBox">
     <div class="modalHeader">
       <div>
-        <div class="modalTitle" id="compareModalTitle">⚖️ Comparar pilotos</div>
+        <div class="modalTitle" id="compareModalTitle" data-i18n="compare.title">⚖️ Comparar pilotos</div>
         <div class="modalSubtitle" id="compareModalSubtitle"></div>
       </div>
-      <button class="modalClose" id="compareModalClose" aria-label="Fechar">✕</button>
+      <button class="modalClose" id="compareModalClose" aria-label="Fechar" data-i18n-aria-label="common.close">✕</button>
     </div>
     <div class="compareControls" id="compareModalControls"></div>
     <div class="compareGrid" id="compareModalGrid"></div>
@@ -124,10 +125,10 @@
   <div class="official-modal-box">
     <div class="official-header-bar">
       <div>
-        <div class="modalTitle" id="officialModalTitle">🏁 Simulador de Grid e Punições</div>
-        <div class="modalSubtitle" id="officialSubtitle">Simule punições e veja como a classificação e os pontos mudam. Nada é salvo no log.</div>
+        <div class="modalTitle" id="officialModalTitle" data-i18n="official.title">🏁 Simulador de Grid e Punições</div>
+        <div class="modalSubtitle" id="officialSubtitle" data-i18n="official.subtitle">Simule punições e veja como a classificação e os pontos mudam. Nada é salvo no log.</div>
       </div>
-      <button class="modalClose" id="officialCloseBtn" aria-label="Fechar">✕</button>
+      <button class="modalClose" id="officialCloseBtn" aria-label="Fechar" data-i18n-aria-label="common.close">✕</button>
     </div>
     
     <div class="official-body-scroll">
@@ -135,36 +136,36 @@
       <div class="official-sidebar">
         <!-- Painel de Configuração de Pontos -->
         <details class="official-card">
-          <summary class="official-card-title" style="cursor: pointer;">Sistema de Pontuação (opcional)</summary>
+          <summary class="official-card-title" style="cursor: pointer;" data-i18n="official.points">Sistema de Pontuação (opcional)</summary>
           <div class="points-grid" id="officialPointsGrid">
             <!-- Inputs gerados via JS -->
           </div>
           <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
             <input type="checkbox" id="officialFastestLapPoint" style="accent-color: var(--accent);">
-            <label for="officialFastestLapPoint" style="font-size: 12.5px; color: var(--text); cursor: pointer;">Ponto extra para a volta mais rápida</label>
+            <label for="officialFastestLapPoint" style="font-size: 12.5px; color: var(--text); cursor: pointer;" data-i18n="official.fastestLap">Ponto extra para a volta mais rápida</label>
           </div>
         </details>
 
         <!-- Painel de Punições -->
         <div class="official-card" style="flex: 1;">
-          <div class="official-card-title">Aplicar Punição</div>
+          <div class="official-card-title" data-i18n="official.applyTitle">Aplicar Punição</div>
           <div class="official-penalty-row" style="flex-direction: column;">
             <div class="form-group" style="width: 100%;">
-              <label>Piloto</label>
+              <label data-i18n="official.driver">Piloto</label>
               <select id="offPenaltyDriver"></select>
             </div>
             <div class="form-group" style="width: 100%;">
-              <label>Tipo de Punição</label>
+              <label data-i18n="official.penaltyType">Tipo de Punição</label>
               <select id="offPenaltyType">
-                <option value="time">Somar tempo (+s)</option>
-                <option value="pos">Descer posições</option>
+                <option value="time" data-i18n="official.typeTime">Somar tempo (+s)</option>
+                <option value="pos" data-i18n="official.typePos">Descer posições</option>
               </select>
             </div>
             <div class="form-group" style="width: 100%;">
-              <label>Quantidade (segundos ou posições)</label>
+              <label data-i18n="official.amount">Quantidade (segundos ou posições)</label>
               <input type="number" id="offPenaltyValue" min="1" step="1" value="5">
             </div>
-            <button class="summaryBtn" id="offApplyPenaltyBtn" style="margin: 0; width: 100%; justify-content: center;">Aplicar Punição</button>
+            <button class="summaryBtn" id="offApplyPenaltyBtn" style="margin: 0; width: 100%; justify-content: center;" data-i18n="official.apply">Aplicar Punição</button>
           </div>
           
           <div class="official-penalty-list" id="offPenaltyList">
@@ -175,18 +176,18 @@
 
       <!-- COLUNA DIREITA: Tabela de Resultados -->
       <div class="official-main-content">
-        <div class="official-card-title" style="border: none; padding-left: 0; margin-bottom: 8px;">Resultado simulado</div>
+        <div class="official-card-title" style="border: none; padding-left: 0; margin-bottom: 8px;" data-i18n="official.resultTitle">Resultado simulado</div>
         <div id="officialTimeNote" class="small" style="margin: -4px 0 10px;"></div>
         <div class="official-table-wrapper">
           <table class="official-table" id="officialResultsTable">
             <thead>
               <tr>
-                <th>Pos. simulada</th>
-                <th>Piloto</th>
-                <th data-tooltip="Posição no log oficial (antes) e depois das punições (depois)">Oficial → Simulado</th>
-                <th>Punições</th>
-                <th data-tooltip="Tempo usado para ordenar: tempo oficial de chegada, ou estimativa pela última volta">Tempo final</th>
-                <th>Pontos</th>
+                <th data-i18n="official.colPos">Pos. simulada</th>
+                <th data-i18n="official.colDriver">Piloto</th>
+                <th data-i18n="official.colChange" data-i18n-tooltip="official.colChangeTip">Oficial → Simulado</th>
+                <th data-i18n="official.colPenalties">Punições</th>
+                <th data-i18n="official.colTime" data-i18n-tooltip="official.colTimeTip">Tempo final</th>
+                <th data-i18n="official.colPoints">Pontos</th>
               </tr>
             </thead>
             <tbody id="officialResultsBody">

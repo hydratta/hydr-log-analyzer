@@ -15,7 +15,7 @@
 /* 1. DEFINIÇÃO DE ESCALA FLUIDA GLOBAL */
 
 /* Container principal se adapta a 1800px em monitores grandes, mas mantém margem no mobile */
-.container, .topbar, .fileTabsWrap, .content {
+.topbar, .fileTabsWrap, .content {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
@@ -152,9 +152,6 @@ table.classTable th, table.classTable td,
 /* 6. RESPONSIVIDADE PARA MONITORES GRANDES (Aproveitamento de Espaço) */
 @media (min-width: 1920px) {
   /* Em monitores grandes, damos mais respiro aos cards */
-  .container {
-    padding: 30px 50px;
-  }
   .statGrid {
     gap: 20px;
   }
@@ -200,10 +197,14 @@ table.classTable tbody tr:hover td {
   gap: 2px; /* Espaço mínimo entre as badges */
   align-items: flex-start;
   align-content: flex-start;
-  max-height: 28px; /* Limita a 2 fileiras de altura */
-  overflow: hidden; /* Esconde o que passar de 2 fileiras */
   min-width: 140px;
+  max-width: 180px; /* Em português as siglas são mais longas: quebra em mais linhas em vez de estourar a tabela */
 }
+
+/* A tabela de classificação deixa o texto quebrar dentro das células (antes ficava toda em uma linha
+   e a coluna Ajudas saía da tela). Só as siglas continuam sem quebrar. */
+table.classTable { white-space: normal; }
+table.classTable .aidTag { white-space: nowrap; }
 
 /* Esconder a barra de rolagem horizontal das Aids (fica mais limpo) */
 .aidsBadges::-webkit-scrollbar {
@@ -214,11 +215,3 @@ table.classTable tbody tr:hover td {
   scrollbar-width: none;
 }
 
-/* Deixar as badges um pouquinho mais compactas */
-.aidTag {
-  padding: 0px 3px;
-  font-size: 8.5px; /* Fonte bem pequena */
-  font-weight: 800;
-  line-height: 1.4;
-  border-radius: 1px;
-}

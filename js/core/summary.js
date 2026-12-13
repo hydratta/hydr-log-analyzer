@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
    CORE: RESUMO DA SESSÃO (texto dos destaques, a partir dos dados normalizados)
    Extraído do index.html (Fase 2, passo 10). Corpo da função idêntico ao original.
+   Textos traduzidos com t()/tn() (chaves sum.* em js/i18n).
    ═══════════════════════════════════════════════════════════════════ */
 
 import { classifyLapCell, computeSessionRecords, driverPersonalRecords, isSupportDriver } from './classification.js';
@@ -9,6 +10,7 @@ import { detectAchievements, detectSessionEvents, sessionIsEmpty } from './achie
 import { esc, fmtLapTime, fmtRaceClock } from '../utils/format.js';
 import { severityClass } from './incidents.js';
 import { summarizePenalties } from './penalties.js';
+import { t, tn } from '../i18n/index.js';
 
 /* ═══════════════════════════════════════════════════════════════════
    RESUMO DA SESSÃO (com achievements e penalidades)
@@ -30,14 +32,14 @@ export function generateSessionSummary(s, excluded){
   const events = detectSessionEvents(s);
   if (events.length){
     insights.push({
-      icon:'🔄', sev:'warn', title:`${events.length} evento${events.length>1?'s':''} de reinício/avanço`,
+      icon:'🔄', sev:'warn', title: tn('sum.restart', events.length, { n: events.length }),
       detail: events.map(ev => `<b>${ev.label}</b> em ${fmtRaceClock(ev.et)}`).join(' · ') +
-        '. A análise pode não refletir a corrida "oficial".'
+        t('sum.restartNote')
     });
   }
   if (sessionIsEmpty(s)){
-    insights.push({ icon:'⚠️', sev:'danger', title:'Sessão sem dados',
-      detail:'Nenhum piloto completou voltas. Provavelmente um log de restart abortado.' });
+    insights.push({ icon:'⚠️', sev:'danger', title: t('sum.emptyTitle'),
+      detail: t('sum.emptyDetail') });
   }
 
   // [FEATURE 13] Achievements (só com finalizadores)
@@ -46,7 +48,7 @@ export function generateSessionSummary(s, excluded){
     const detail = achievements.map(a =>
       `<b>${esc(a.driver)}</b>: ${a.items.map(it => `<span class="achievementBadge ${it.cls}">${it.label}</span>`).join(' ')}`
     ).join('<br>');
-    insights.push({ icon:'🏆', sev:'ok', title:'Conquistas da corrida', detail });
+    insights.push({ icon:'🏆', sev:'ok', title: t('sum.achTitle'), detail });
   }
 
   // [FEATURE 1] Penalidades
@@ -60,9 +62,9 @@ export function generateSessionSummary(s, excluded){
     const top = Object.entries(byDriver).sort((a,b)=>b[1]-a[1]).slice(0, 3);
     insights.push({
       icon:'🚨', sev: applied > 0 ? 'danger' : 'warn',
-      title:`${penalties.length} penalidade${penalties.length>1?'s':''} aplicada${penalties.length>1?'s':''}`,
-      detail: `<b>${applied}</b> pendente${applied!==1?'s':''} · <b>${served}</b> cumprida${served!==1?'s':''} · <b>${cancelled}</b> anulada${cancelled!==1?'s':''}. ` +
-        `Mais penalizados: ${top.map(e => `<b>${esc(e[0])}</b> (${e[1]})`).join(' · ')}.`
+      title: tn('sum.penalty', penalties.length, { n: penalties.length }),
+      detail: `<b>${applied}</b> ${tn('sum.pend', applied)} · <b>${served}</b> ${tn('sum.served', served)} · <b>${cancelled}</b> ${tn('sum.cancelled', cancelled)}. ` +
+        `${t('sum.mostPen')} ${top.map(e => `<b>${esc(e[0])}</b> (${e[1]})`).join(' · ')}.`
     });
   }
 
@@ -70,8 +72,8 @@ export function generateSessionSummary(s, excluded){
     if (retirees.length){
       insights.push({
         icon:'🛑', sev:'danger',
-        title:`${retirees.length} abandono${retirees.length > 1 ? 's' : ''}`,
-        detail: retirees.map(d => `<b>${esc(d.name)}</b>`).join(', ') + ' — nenhum piloto cruzou a bandeirada.'
+        title: tn('sum.abandon', retirees.length, { n: retirees.length }),
+        detail: retirees.map(d => `<b>${esc(d.name)}</b>`).join(', ') + t('sum.noFinish')
       });
     }
     return insights;
@@ -93,27 +95,27 @@ export function generateSessionSummary(s, excluded){
     const winner = finishers.find(d => d.position === 1);
     if (winner){
       const wLaps = winner.lapsCount || winner.laps.length;
-      const p2 = totals.find(t => t.pos === 2);
+      const p2 = totals.find(r => r.pos === 2);
       let margin = '';
       if (leader && p2 && leader.laps === p2.laps && p2.name !== leader.name){
         const diff = p2.total - leader.total;
-        margin = ` Margem de <b>${fmtLapTime(diff)}${diff < 60 ? 's' : ''}</b> sobre <b>${esc(p2.name)}</b> (P2).`;
+        margin = t('sum.margin', { t: `${fmtLapTime(diff)}${diff < 60 ? 's' : ''}`, name: esc(p2.name) });
       }
       insights.push({
-        icon:'🏆', sev:'ok', title:'Vencedor da corrida',
-        detail: `<b>${esc(winner.name)}</b> cruzou a linha em primeiro${wLaps ? ` completando <b>${wLaps}</b> voltas` : ''}.${margin}`
+        icon:'🏆', sev:'ok', title: t('sum.winnerTitle'),
+        detail: `<b>${esc(winner.name)}</b> ${t('sum.crossed')}${wLaps ? tn('sum.completing', wLaps, { n: wLaps }) : ''}.${margin}`
       });
     }
     const podium = finishers.filter(d => d.position >= 1 && d.position <= 3).sort((a,b)=> a.position - b.position);
     if (podium.length === 3){
       const icons = ['🥇','🥈','🥉'];
       const podiumText = podium.map((d, i) => {
-        const t = totals.find(r => r.name === d.name);
+        const r = totals.find(x => x.name === d.name);
         let gapText = '—';
-        if (i > 0 && leader && t && t.laps === leader.laps) gapText = `+${fmtLapTime(t.total - leader.total)}`;
+        if (i > 0 && leader && r && r.laps === leader.laps) gapText = `+${fmtLapTime(r.total - leader.total)}`;
         return `${icons[i]} <b>${esc(d.name)}</b> <span class="txt-muted">(${gapText})</span>`;
       }).join(' · ');
-      insights.push({ icon:'🏅', sev:'ok', title:'Pódio completo', detail: podiumText + '.' });
+      insights.push({ icon:'🏅', sev:'ok', title: t('sum.podiumTitle'), detail: podiumText + '.' });
     }
   }
 
@@ -125,9 +127,9 @@ export function generateSessionSummary(s, excluded){
     });
     const ownerName = owner ? owner.name : records.bestLapDriver;
     insights.push({
-      icon:'⭐', sev:'ok', title:'Melhor volta da sessão',
-      detail: `<b>${esc(ownerName)}</b> cravou <b>${fmtLapTime(records.bestLap)}</b>.` +
-        (records.bestSector.s1 !== null ? ` Setores: S1 ${fmtLapTime(records.bestSector.s1)} · S2 ${records.bestSector.s2!==null?fmtLapTime(records.bestSector.s2):'-'} · S3 ${records.bestSector.s3!==null?fmtLapTime(records.bestSector.s3):'-'}` : '')
+      icon:'⭐', sev:'ok', title: t('sum.bestTitle'),
+      detail: t('sum.bestSet', { name: `<b>${esc(ownerName)}</b>`, time: `<b>${fmtLapTime(records.bestLap)}</b>` }) +
+        (records.bestSector.s1 !== null ? ` ${t('sum.sectors')}: S1 ${fmtLapTime(records.bestSector.s1)} · S2 ${records.bestSector.s2!==null?fmtLapTime(records.bestSector.s2):'-'} · S3 ${records.bestSector.s3!==null?fmtLapTime(records.bestSector.s3):'-'}` : '')
     });
   }
 
@@ -137,8 +139,8 @@ export function generateSessionSummary(s, excluded){
     finishers.forEach(d => {
       d.laps.forEach(l => {
         if (l.pit) return;
-        const t = parseLapSeconds(l);
-        if (t !== null) allLaps.push({driver: d.name, time: t});
+        const lt = parseLapSeconds(l);
+        if (lt !== null) allLaps.push({driver: d.name, time: lt});
       });
     });
     allLaps.sort((a,b)=> a.time - b.time);
@@ -146,7 +148,7 @@ export function generateSessionSummary(s, excluded){
     if (top.length >= 3){
       const fastest = top[0].time;
       insights.push({
-        icon:'⚡', sev:'info', title:'Top 5 voltas mais rápidas',
+        icon:'⚡', sev:'info', title: t('sum.top5Title'),
         detail: top.map((r, i) => `<b>${esc(r.driver)}</b> ${fmtLapTime(r.time)}${i === 0 ? '' : ` <span class="txt-muted">(+${(r.time - fastest).toFixed(3)})</span>`}`).join(' · ') + '.'
       });
     }
@@ -167,21 +169,25 @@ export function generateSessionSummary(s, excluded){
     if (owners.s1) parts.push(`S1: <b>${esc(owners.s1)}</b> (${fmtLapTime(records.bestSector.s1)})`);
     if (owners.s2) parts.push(`S2: <b>${esc(owners.s2)}</b> (${fmtLapTime(records.bestSector.s2)})`);
     if (owners.s3) parts.push(`S3: <b>${esc(owners.s3)}</b> (${fmtLapTime(records.bestSector.s3)})`);
-    if (parts.length) insights.push({ icon:'🥉', sev:'ok', title:'Donos dos melhores setores', detail: parts.join(' · ') + '.' });
+    if (parts.length) insights.push({ icon:'🥉', sev:'ok', title: t('sum.sectorOwnersTitle'), detail: parts.join(' · ') + '.' });
   }
 
   // Pace
   {
     const paces = finishers.map(d => {
-      const times = d.laps.map(parseLapSeconds).filter(t => t !== null);
+      const times = d.laps.map(parseLapSeconds).filter(x => x !== null);
       const avg = times.length ? times.reduce((a,b)=>a+b,0) / times.length : null;
       return avg !== null ? {name: d.name, avg} : null;
     }).filter(Boolean).sort((a,b)=> a.avg - b.avg);
     if (paces.length >= 2){
       const fastest = paces[0], slowest = paces[paces.length - 1];
       insights.push({
-        icon:'🏎️', sev:'info', title:'Ritmo médio (pace)',
-        detail: `Mais rápido: <b>${esc(fastest.name)}</b> (${fmtLapTime(fastest.avg)}) · Mais lento: <b>${esc(slowest.name)}</b> (${fmtLapTime(slowest.avg)}). Amplitude de <b>${fmtLapTime(slowest.avg - fastest.avg)}</b>.`
+        icon:'🏎️', sev:'info', title: t('sum.paceTitle'),
+        detail: t('sum.paceDetail', {
+          fast: `<b>${esc(fastest.name)}</b> (${fmtLapTime(fastest.avg)})`,
+          slow: `<b>${esc(slowest.name)}</b> (${fmtLapTime(slowest.avg)})`,
+          range: fmtLapTime(slowest.avg - fastest.avg)
+        })
       });
     }
   }
@@ -192,22 +198,22 @@ export function generateSessionSummary(s, excluded){
     consRows.sort((a,b)=> b.pct - a.pct);
     const best = consRows[0], worst = consRows[consRows.length - 1];
     insights.push({
-      icon:'📈', sev:'ok', title:'Piloto mais consistente',
-      detail: `<b>${esc(best.name)}</b> com <b>${best.pct.toFixed(1)}%</b> — melhor volta ${fmtLapTime(best.best)}, média ${fmtLapTime(best.avgNonBest)}.`
+      icon:'📈', sev:'ok', title: t('sum.consTitle'),
+      detail: t('sum.consDetail', { name: esc(best.name), pct: best.pct.toFixed(1), best: fmtLapTime(best.best), avg: fmtLapTime(best.avgNonBest) })
     });
     if (worst.pct < 85 && worst.name !== best.name){
       insights.push({
-        icon:'📉', sev:'warn', title:'Piloto menos consistente',
-        detail: `<b>${esc(worst.name)}</b> com <b>${worst.pct.toFixed(1)}%</b> — ritmo irregular.`
+        icon:'📉', sev:'warn', title: t('sum.lessConsTitle'),
+        detail: t('sum.lessConsDetail', { name: esc(worst.name), pct: worst.pct.toFixed(1) })
       });
     }
     const acima90 = consRows.filter(c => c.pct >= 90).length;
     const entre85_90 = consRows.filter(c => c.pct >= 85 && c.pct < 90).length;
     const abaixo85 = consRows.filter(c => c.pct < 85).length;
-    const parts = [`<b>${acima90}</b> acima de 90%`];
-    if (entre85_90) parts.push(`<b>${entre85_90}</b> entre 85–90%`);
-    if (abaixo85) parts.push(`<b>${abaixo85}</b> abaixo de 85%`);
-    insights.push({ icon:'🎯', sev:'info', title:'Distribuição de consistência', detail: parts.join(' · ') + ` (de ${consRows.length} finalizadores).` });
+    const parts = [t('sum.above90', { n: acima90 })];
+    if (entre85_90) parts.push(t('sum.between', { n: entre85_90 }));
+    if (abaixo85) parts.push(t('sum.below', { n: abaixo85 }));
+    insights.push({ icon:'🎯', sev:'info', title: t('sum.distTitle'), detail: parts.join(' · ') + t('sum.ofFinishers', { n: consRows.length }) });
   }
 
   // Taxa de conclusão
@@ -217,8 +223,8 @@ export function generateSessionSummary(s, excluded){
       const pct = (finishers.length / total) * 100;
       insights.push({
         icon:'✅', sev: pct >= 80 ? 'ok' : (pct >= 60 ? 'info' : 'warn'),
-        title:'Taxa de conclusão',
-        detail: `<b>${finishers.length}</b> de <b>${total}</b> competidores cruzaram a bandeirada (<b>${pct.toFixed(0)}%</b>).`
+        title: t('sum.complTitle'),
+        detail: t('sum.complDetail', { f: finishers.length, total, pct: pct.toFixed(0) })
       });
     }
   }
@@ -228,13 +234,13 @@ export function generateSessionSummary(s, excluded){
     const list = retirees.slice(0, 10).map(d => {
       const laps = d.lapsCount || d.laps.length || 0;
       const stLbl = /dq|dsq/i.test(d.status) ? 'DSQ' : 'DNF';
-      const lapInfo = laps ? ` · ${laps} volta${laps > 1 ? 's' : ''}` : '';
+      const lapInfo = laps ? ` · ${tn('sum.lapsWord', laps, { n: laps })}` : '';
       return `<b>${esc(d.name)}</b> <span class="txt-muted">(${stLbl}${lapInfo})</span>`;
     }).join(', ');
     insights.push({
       icon:'🛑', sev:'danger',
-      title:`${retirees.length} abandono${retirees.length > 1 ? 's' : ''} / desclassificaç${retirees.length > 1 ? 'ões' : 'ão'}`,
-      detail: list + (retirees.length > 10 ? ` e mais ${retirees.length - 10}...` : '.')
+      title: tn('sum.abandonDsq', retirees.length, { n: retirees.length }),
+      detail: list + (retirees.length > 10 ? t('sum.andMore', { n: retirees.length - 10 }) : '.')
     });
   }
 
@@ -246,11 +252,11 @@ export function generateSessionSummary(s, excluded){
     const leves = totalInc - graves - moderados;
     insights.push({
       icon:'⚠️', sev: graves > 0 ? 'danger' : (moderados > 0 ? 'warn' : 'info'),
-      title:`${totalInc} incidente${totalInc > 1 ? 's' : ''} entre finalizadores`,
-      detail:`<b>${graves}</b> grave${graves !== 1 ? 's' : ''} · <b>${moderados}</b> moderado${moderados !== 1 ? 's' : ''} · <b>${leves}</b> leve${leves !== 1 ? 's' : ''}.`
+      title: tn('sum.incTitle', totalInc, { n: totalInc }),
+      detail: `<b>${graves}</b> ${tn('sum.severe', graves)} · <b>${moderados}</b> ${tn('sum.moderate', moderados)} · <b>${leves}</b> ${tn('sum.light', leves)}.`
     });
   } else if (finishers.length){
-    insights.push({ icon:'🎉', sev:'ok', title:'Sessão sem incidentes', detail:'Nenhum incidente entre os finalizadores.' });
+    insights.push({ icon:'🎉', sev:'ok', title: t('sum.noIncTitle'), detail: t('sum.noIncDetail') });
   }
 
   // Pilotos mais envolvidos
@@ -261,7 +267,7 @@ export function generateSessionSummary(s, excluded){
     if (top3.length && top3[0][1] >= 2){
       insights.push({
         icon:'👤', sev: top3[0][1] >= 5 ? 'danger' : 'warn',
-        title:'Pilotos mais envolvidos em incidentes',
+        title: t('sum.mostInvTitle'),
         detail: top3.map(e => `<b>${esc(e[0])}</b> (${e[1]})`).join(' · ') + '.'
       });
     }
@@ -274,8 +280,8 @@ export function generateSessionSummary(s, excluded){
     if (vv > 0){
       insights.push({
         icon:'💥', sev: vv > totalInc * 0.5 ? 'warn' : 'info',
-        title:'Contatos veículo × veículo',
-        detail:`<b>${vv}</b> contato${vv > 1 ? 's' : ''} entre carros e <b>${pt}</b> contato${pt > 1 ? 's' : ''} com pista/objeto.`
+        title: t('sum.carVsCarTitle'),
+        detail: `<b>${vv}</b> ${tn('sum.carContact', vv)} · <b>${pt}</b> ${tn('sum.trackContact', pt)}.`
       });
     }
   }
@@ -287,8 +293,8 @@ export function generateSessionSummary(s, excluded){
     const top2 = Object.entries(porVolta).sort((a,b)=> b[1] - a[1]).slice(0, 2);
     if (top2.length && Number(top2[0][1]) >= 3){
       insights.push({
-        icon:'🔥', sev:'warn', title:'Voltas com mais ocorrências',
-        detail: top2.map(e => `V${e[0]}: <b>${e[1]}</b>`).join(' · ') + ' — possível ponto de tensão.'
+        icon:'🔥', sev:'warn', title: t('sum.hotLapsTitle'),
+        detail: top2.map(e => `V${e[0]}: <b>${e[1]}</b>`).join(' · ') + t('sum.tension')
       });
     }
   }
@@ -299,10 +305,10 @@ export function generateSessionSummary(s, excluded){
     if (clean.length && clean.length < finishers.length){
       const list = clean.length <= 5
         ? clean.map(d => `<b>${esc(d.name)}</b>`).join(', ')
-        : `<b>${clean.slice(0, 4).map(d => esc(d.name)).join('</b>, <b>')}</b> e mais ${clean.length - 4}`;
+        : `<b>${clean.slice(0, 4).map(d => esc(d.name)).join('</b>, <b>')}</b> ${t('sum.andMoreShort', { n: clean.length - 4 })}`;
       insights.push({
-        icon:'🎯', sev:'ok', title:'Pilotos com corrida limpa',
-        detail: list + ` — ${clean.length} finalizador${clean.length > 1 ? 'es' : ''} sem incidentes registrados.`
+        icon:'🎯', sev:'ok', title: t('sum.cleanTitle'),
+        detail: list + tn('sum.cleanTail', clean.length, { n: clean.length })
       });
     }
   }
@@ -316,12 +322,12 @@ export function generateSessionSummary(s, excluded){
       const zeroPit = pitData.filter(d => d.pits === 0);
       if (maxPit.pits >= 2 && maxPit.pits >= avgPits + 1.5){
         insights.push({
-          icon:'🔧', sev:'info', title:'Pit stop fora do padrão',
-          detail:`<b>${esc(maxPit.name)}</b> fez <b>${maxPit.pits}</b> paradas (média: ${avgPits.toFixed(1)}).`
+          icon:'🔧', sev:'info', title: t('sum.pitOutTitle'),
+          detail: t('sum.pitDetail', { name: `<b>${esc(maxPit.name)}</b>`, n: `<b>${maxPit.pits}</b>`, avg: avgPits.toFixed(1) })
         });
       }
       if (isRace && zeroPit.length >= 2 && zeroPit.length <= finishers.length * 0.3){
-        insights.push({ icon:'⛽', sev:'info', title:'Pilotos sem pit stop',
+        insights.push({ icon:'⛽', sev:'info', title: t('sum.noPitTitle'),
           detail: zeroPit.map(d => `<b>${esc(d.name)}</b>`).join(', ') + '.' });
       }
     }
@@ -342,11 +348,11 @@ export function generateSessionSummary(s, excluded){
     remontadas.sort((a,b)=> b.delta - a.delta);
     perdas.sort((a,b)=> b.delta - a.delta);
     if (remontadas.length){
-      insights.push({ icon:'🚀', sev:'ok', title:`Remontada${remontadas.length > 1 ? 's' : ''} de destaque`,
+      insights.push({ icon:'🚀', sev:'ok', title: tn('sum.comeback', remontadas.length),
         detail: remontadas.slice(0, 3).map(r => `<b>${esc(r.name)}</b>: P${r.grid} → P${r.final} (+${r.delta})`).join(' · ') + '.' });
     }
     if (perdas.length){
-      insights.push({ icon:'📉', sev:'warn', title:`Queda${perdas.length > 1 ? 's' : ''} de posição`,
+      insights.push({ icon:'📉', sev:'warn', title: tn('sum.drop', perdas.length),
         detail: perdas.slice(0, 3).map(r => `<b>${esc(r.name)}</b>: P${r.grid} → P${r.final} (-${r.delta})`).join(' · ') + '.' });
     }
   }
@@ -363,12 +369,16 @@ export function generateSessionSummary(s, excluded){
     const under2s = close.filter(c => c.diff < 2);
     if (under2s.length){
       insights.push({ icon:'⚔️', sev:'ok',
-        title:`${under2s.length} disputa${under2s.length > 1 ? 's' : ''} com menos de 2s`,
+        title: tn('sum.duel', under2s.length, { n: under2s.length }),
         detail: under2s.slice(0, 3).map(c => `P${c.a.pos} <b>${esc(c.a.name)}</b> vs P${c.b.pos} <b>${esc(c.b.name)}</b>: ${c.diff.toFixed(3)}s`).join(' · ') });
     } else if (close.length){
       const c = close[0];
-      insights.push({ icon:'⚔️', sev:'ok', title:'Duelo mais acirrado',
-        detail: `P${c.a.pos} <b>${esc(c.a.name)}</b> e P${c.b.pos} <b>${esc(c.b.name)}</b> separados por <b>${c.diff.toFixed(3)}s</b>.` });
+      insights.push({ icon:'⚔️', sev:'ok', title: t('sum.closestTitle'),
+        detail: t('sum.closestDetail', {
+          a: `P${c.a.pos} <b>${esc(c.a.name)}</b>`,
+          b: `P${c.b.pos} <b>${esc(c.b.name)}</b>`,
+          diff: `${c.diff.toFixed(3)}s`
+        }) });
     }
   }
 
@@ -389,20 +399,20 @@ export function generateSessionSummary(s, excluded){
       const topBad = Object.entries(badDrivers).sort((a,b)=> b[1] - a[1]).slice(0, 3).map(e => `<b>${esc(e[0])}</b> (${e[1]})`).join(', ');
       insights.push({
         icon:'🐌', sev:'warn',
-        title:`${badCount} volta${badCount > 1 ? 's' : ''} acima de 107%`,
-        detail:`Pilotos com mais ocorrências: ${topBad}.`
+        title: tn('sum.over107', badCount, { n: badCount }),
+        detail: t('sum.topBad', { list: topBad })
       });
     }
   }
 
-  // Chat com contestações
+  // Chat com contestações (filtro sobre o texto original do chat do jogo)
   {
     const reclamacoes = s.chat.filter(c => c.type === 'chat' && /reclam|falta|acidente|batida|toque|irregul|penalt|puniç|bandeira|violaç|burr|absurd/i.test(c.raw));
     if (reclamacoes.length >= 2){
       insights.push({
         icon:'💬', sev:'warn',
-        title:`${reclamacoes.length} mensagem${reclamacoes.length > 1 ? 'ns' : ''} de contestação no chat`,
-        detail:'Pilotos comentaram sobre incidentes ou irregularidades.'
+        title: tn('sum.complaint', reclamacoes.length, { n: reclamacoes.length }),
+        detail: t('sum.complaintDetail')
       });
     }
   }

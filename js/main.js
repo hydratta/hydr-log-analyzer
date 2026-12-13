@@ -21,6 +21,12 @@ import { analyzeBtn, compareModalOverlay, dashboard, dropzone, fileInput, lapMod
 import { addFiles, renderFileList, showFatalError } from './ui/upload.js';
 import { esc, fmtLapTime } from './utils/format.js';
 import { initGlobalTooltip } from './utils/tooltip.js';
+import { aoMudarIdioma, aplicarTextosFixos, definirIdioma, idiomaAtual, t } from './i18n/index.js';
+
+/* Idioma: textos fixos no idioma detectado e botões de troca (pt-BR / en) */
+aplicarTextosFixos();
+document.querySelectorAll('.langToggle').forEach(b => b.addEventListener('click', () => definirIdioma(idiomaAtual() === 'pt-BR' ? 'en' : 'pt-BR')));
+aoMudarIdioma(() => { renderFileList(); if (state.analyzedLogs.length && dashboard.style.display === 'block') { buildDashboard(); restoreActiveState(); } });
 
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -210,15 +216,15 @@ compareModalOverlay.addEventListener('click', (e)=>{ if (e.target===compareModal
 if (screenshotBtn) {
   screenshotBtn.addEventListener('click', function() {
     const fileData = state.analyzedLogs[state.activeState.fileIdx];
-    if (!fileData || fileData.error) return alert("Nenhum dado de arquivo válido carregado.");
+    if (!fileData || fileData.error) return alert(t('poster.noData'));
     
     const session = fileData.sessions[state.activeState.sessionIdx];
-    if (!session) return alert("Nenhuma sessão ativa.");
+    if (!session) return alert(t('poster.noSession'));
     const meta = fileData.meta || {};
 
     const btn = this;
     const originalText = btn.innerHTML;
-    btn.innerHTML = '⏳ Gerando Imagem Completa...';
+    btn.innerHTML = t('poster.generating');
     btn.disabled = true;
     btn.style.opacity = '0.7';
 
@@ -235,32 +241,32 @@ if (screenshotBtn) {
     // 3. Calcular informações de cabeçalho
     const minutesVal = parseInt(session.minutes, 10);
     const lapsVal = parseInt(session.lapsPlanned, 10);
-    let formatLabel = 'N/A';
-    if (!isNaN(lapsVal) && lapsVal > 0 && lapsVal !== 2147483647) formatLabel = lapsVal + ' Voltas';
-    else if (!isNaN(minutesVal) && minutesVal > 0) formatLabel = minutesVal + ' Minutos';
+    let formatLabel = t('poster.na');
+    if (!isNaN(lapsVal) && lapsVal > 0 && lapsVal !== 2147483647) formatLabel = lapsVal + ' ' + t('poster.laps');
+    else if (!isNaN(minutesVal) && minutesVal > 0) formatLabel = minutesVal + ' ' + t('poster.minutes');
 
     // 4. Montar o HTML do Pôster
     let html = `
       <div class="poster-header">
         <div>
-          <div class="poster-title">RESULTADOS DA SESSÃO</div>
+          <div class="poster-title">${t('poster.title')}</div>
           <div class="poster-subtitle">${esc(session.label)} &bull; ${esc(meta.trackEvent || meta.trackCourse)}</div>
         </div>
         <div class="poster-info-grid">
           <div class="poster-info-item">
-            <span class="poster-info-label">Servidor</span>
+            <span class="poster-info-label">${t('poster.server')}</span>
             <span class="poster-info-value">${esc(meta.serverName || '-')}</span>
           </div>
           <div class="poster-info-item">
-            <span class="poster-info-label">Pista</span>
+            <span class="poster-info-label">${t('poster.track')}</span>
             <span class="poster-info-value">${esc(meta.trackCourse || '-')}</span>
           </div>
           <div class="poster-info-item">
-            <span class="poster-info-label">Formato</span>
+            <span class="poster-info-label">${t('poster.format')}</span>
             <span class="poster-info-value">${formatLabel}</span>
           </div>
           <div class="poster-info-item">
-            <span class="poster-info-label">Pilotos</span>
+            <span class="poster-info-label">${t('poster.drivers')}</span>
             <span class="poster-info-value">${drivers.length}</span>
           </div>
         </div>
@@ -268,19 +274,19 @@ if (screenshotBtn) {
       <table class="poster-table">
         <thead>
           <tr>
-            <th>Pos</th>
-            <th>UP</th>
-            <th>No</th>
-            <th>Driver</th>
-            <th>Vehicle</th>
-            <th>Laps</th>
-            <th>Time / Gap</th>
-            <th>Best Lap</th>
-            <th>Ideal</th>
-            <th>Consist.</th>
-            <th>Led</th>
-            <th>Pits</th>
-            <th>Aids</th>
+            <th>${t('poster.h.pos')}</th>
+            <th>${t('poster.h.up')}</th>
+            <th>${t('poster.h.no')}</th>
+            <th>${t('poster.h.driver')}</th>
+            <th>${t('poster.h.vehicle')}</th>
+            <th>${t('poster.h.laps')}</th>
+            <th>${t('poster.h.time')}</th>
+            <th>${t('poster.h.best')}</th>
+            <th>${t('poster.h.ideal')}</th>
+            <th>${t('poster.h.consist')}</th>
+            <th>${t('poster.h.led')}</th>
+            <th>${t('poster.h.pits')}</th>
+            <th>${t('poster.h.aids')}</th>
           </tr>
         </thead>
         <tbody>
@@ -332,19 +338,19 @@ if (screenshotBtn) {
         if (d.aids) {
             if (d.aids.tc > 0) aidsHtml += `<span class="poster-aid-tag">TC${d.aids.tc}</span>`;
             if (d.aids.abs > 0) aidsHtml += `<span class="poster-aid-tag">ABS${d.aids.abs}</span>`;
-            if (d.aids.steering > 0) aidsHtml += `<span class="poster-aid-tag">DIR${d.aids.steering}</span>`;
-            if (d.aids.braking > 0) aidsHtml += `<span class="poster-aid-tag">FREIO${d.aids.braking}</span>`;
-            if (d.aids.stability) aidsHtml += `<span class="poster-aid-tag">ESTAB</span>`;
-            if (d.aids.autoShift) aidsHtml += `<span class="poster-aid-tag">A.SHIFT</span>`;
-            if (d.aids.clutch) aidsHtml += `<span class="poster-aid-tag">CLUTCH</span>`;
-            if (d.aids.autoBlip) aidsHtml += `<span class="poster-aid-tag">A.BLIP</span>`;
+            if (d.aids.steering > 0) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.steer')}${d.aids.steering}</span>`;
+            if (d.aids.braking > 0) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.brake')}${d.aids.braking}</span>`;
+            if (d.aids.stability) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.stab')}</span>`;
+            if (d.aids.autoShift) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.shift')}</span>`;
+            if (d.aids.clutch) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.clutch')}</span>`;
+            if (d.aids.autoBlip) aidsHtml += `<span class="poster-aid-tag">${t('poster.as.blip')}</span>`;
         } else {
              aidsHtml += `<span class="poster-small">-</span>`;
         }
         aidsHtml += '</div>';
 
         html += `
-          <tr>
+          <tr class="${pos === 1 ? 'poster-winner' : ''}">
             <td class="poster-pos ${posClass}">${pos}</td>
             <td>${upHtml}</td>
             <td>${d.carNumber || '-'}</td>
@@ -365,8 +371,16 @@ if (screenshotBtn) {
     html += `
         </tbody>
       </table>
+      <div class="poster-legend">
+        <span><i class="poster-sw poster-sw-win"></i>${t('poster.lg.win')}</span>
+        <span><i class="poster-sw poster-sw-best"></i>${t('poster.lg.best')}</span>
+        <span><i class="poster-sw poster-sw-cons"></i>${t('poster.lg.cons')}</span>
+        <span>${t('poster.lg.up')}</span>
+        <span>${t('poster.lg.led')}</span>
+        <span class="poster-legend-aids">${t('poster.lg.aids')}</span>
+      </div>
       <div class="poster-footer">
-        Gerado por Enrique Hydratta &bull; Resultado não-oficial
+        ${t('poster.footer')}
       </div>
     `;
 
@@ -386,7 +400,7 @@ if (screenshotBtn) {
       const imgData = canvas.toDataURL('image/png');
       const link = document.createElement('a');
       const safeName = `${session.label}_${meta.trackCourse}`.replace(/[^a-z0-9]/gi, '_');
-      link.download = `Resultados_${safeName}.png`;
+      link.download = `${t('poster.file')}${safeName}.png`;
       link.href = imgData;
       
       document.body.appendChild(link);
@@ -401,7 +415,7 @@ if (screenshotBtn) {
 
     }).catch(err => {
       console.error('Erro ao gerar pôster:', err);
-      alert('Ocorreu um erro ao gerar a imagem.');
+      alert(t('poster.error'));
       if(document.body.contains(poster)) document.body.removeChild(poster);
       btn.innerHTML = originalText;
       btn.disabled = false;

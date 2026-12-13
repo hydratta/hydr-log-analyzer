@@ -3,6 +3,7 @@
    Corpo das funções idêntico ao original (estado e referências vêm por import).
    ═══════════════════════════════════════════════════════════════════ */
 
+import { t } from '../i18n/index.js';
 import { state } from '../state.js';
 import { renderAvgLapChart } from './avg-lap.js';
 import { renderConsistency } from './consistency.js';
@@ -20,15 +21,15 @@ export function renderCharts(s){
   nav.className='subnav chartsNav';
   const panelsWrap = document.createElement('div');
   const defs = [
-    {label:'⏱️ Tempo médio', fn: renderAvgLapChart},
+    {label:t('chart.avg'), fn: renderAvgLapChart},
     {label:'🎨 Race laps', fn: renderRaceLapsGrid},
-    {label:'🏁 Voltas mais rápidas', fn: renderFastestLapsLists},
-    {label:'📈 Consistência', fn: renderConsistency},
-    {label:'📊 Progresso', fn: renderRaceGaps},
-    {label:'⏱️ Tempo de volta', fn: renderLapChart},
+    {label:t('chart.fastest'), fn: renderFastestLapsLists},
+    {label:t('chart.cons'), fn: renderConsistency},
+    {label:t('chart.progress'), fn: renderRaceGaps},
+    {label:t('chart.lapTime'), fn: renderLapChart},
     {label:'🛞 Stints', fn: renderStints},
     {label:'⏱️ Pit Stops', fn: renderPitStops}, // <-- Adicionado aqui
-    {label:'⛽ Combustível', fn: renderFuelChart}
+    {label:t('chart.fuel'), fn: renderFuelChart}
   ];
   defs.forEach((def, i)=>{
     const b = document.createElement('button');

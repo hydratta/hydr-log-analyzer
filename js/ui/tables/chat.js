@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { text } from '../../utils/dom.js';
+import { t } from '../../i18n/index.js';
 import { esc, fmtRaceClock } from '../../utils/format.js';
 
 export function renderChatLog(s){
@@ -15,15 +16,15 @@ export function renderChatLog(s){
   const filterRow = document.createElement('div');
   filterRow.className='filterRow';
   filterRow.innerHTML = `
-    <input type="text" placeholder="Buscar no chat..." id="chatSearch_${Math.random().toString(36).slice(2)}">
+    <input type="text" placeholder="${t('chat.search')}" id="chatSearch_${Math.random().toString(36).slice(2)}">
     <select class="driverFilterSelect" id="chatDriverFilter">
-      <option value="all">Todos os pilotos</option>
+      <option value="all">${t('common.allDrivers')}</option>
       ${chatDrivers.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('')}
     </select>
-    <div class="chipToggle active" data-f="all">Tudo</div>
-    <div class="chipToggle" data-f="chat">Mensagens</div>
-    <div class="chipToggle" data-f="join">Entradas</div>
-    <div class="chipToggle" data-f="leave">Saídas</div>
+    <div class="chipToggle active" data-f="all">${t('chat.f.all')}</div>
+    <div class="chipToggle" data-f="chat">${t('chat.f.chat')}</div>
+    <div class="chipToggle" data-f="join">${t('chat.f.join')}</div>
+    <div class="chipToggle" data-f="leave">${t('chat.f.leave')}</div>
   `;
   const searchInput = filterRow.querySelector('input');
   const driverSelect = filterRow.querySelector('#chatDriverFilter');
@@ -38,7 +39,7 @@ export function renderChatLog(s){
     const term = searchInput.value.toLowerCase();
     logBox.innerHTML='';
     if (!s.chat.length){
-      logBox.innerHTML = '<div class="empty">Nenhuma mensagem registrada nesta sessão.</div>';
+      logBox.innerHTML = '<div class="empty">' + t('chat.empty') + '</div>';
       return;
     }
     let shown = 0;
@@ -64,10 +65,10 @@ export function renderChatLog(s){
       } else {
         displayText = esc(c.raw);
       }
-      line.innerHTML = `<span class="t" data-tooltip="Tempo de sessão">${fmtRaceClock(c.et)}</span><span class="txt">${displayText}</span>`;
+      line.innerHTML = `<span class="t" data-tooltip="${t('chat.sessionTime')}">${fmtRaceClock(c.et)}</span><span class="txt">${displayText}</span>`;
       logBox.appendChild(line);
     });
-    if (!shown) logBox.innerHTML = '<div class="empty">Nada encontrado com esse filtro.</div>';
+    if (!shown) logBox.innerHTML = '<div class="empty">' + t('chat.noMatch') + '</div>';
   }
   chips.forEach(ch=> ch.addEventListener('click', ()=>{
     chips.forEach(x=>x.classList.remove('active'));

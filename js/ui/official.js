@@ -8,6 +8,7 @@ import { parseLapSeconds } from '../core/statistics.js';
 import { esc, fmtLapTime } from '../utils/format.js';
 import { abrirOverlay, fecharOverlay } from './a11y.js';
 import { renderPenalties } from './tables/penalties.js';
+import { t, tn } from '../i18n/index.js';
 
 export const OfficialResults = (function() {
   let currentSession = null;
@@ -65,7 +66,7 @@ export const OfficialResults = (function() {
   function open(session) {
     currentSession = session;
     penalties = [];
-    subtitle.textContent = `Sessão: ${session.label}`;
+    subtitle.textContent = `${t('off.session')}: ${session.label}`;
     
     // Extrair dados base para manipulação segura (Cópia profunda leve)
     baseDrivers = session.drivers
@@ -92,8 +93,8 @@ export const OfficialResults = (function() {
     const note = document.getElementById('officialTimeNote');
     if (note) {
       note.textContent = timeSource === 'official'
-        ? 'Tempos oficiais de chegada registrados pelo rFactor.'
-        : 'Este log não tem tempo oficial de chegada (corrida não terminada ou sem dados). A punição de tempo usa o horário da última volta como estimativa.';
+        ? t('off.timeOfficial')
+        : t('off.timeEstimated');
     }
 
     // Preencher select de pilotos
@@ -140,15 +141,15 @@ export const OfficialResults = (function() {
 
   function renderPenalties() {
     if (!penalties.length) {
-      penaltyList.innerHTML = '<span class="small" style="color:var(--muted);">Nenhuma punição aplicada.</span>';
+      penaltyList.innerHTML = '<span class="small" style="color:var(--muted);">' + t('off.noPenalty') + '</span>';
       return;
     }
     penaltyList.innerHTML = penalties.map(p => {
-      const typeStr = p.type === 'time' ? `+${p.value}s de tempo` : `Perder ${p.value} posições`;
+      const typeStr = p.type === 'time' ? t('off.penTime', { v: p.value }) : t('off.penPos', { v: p.value });
       return `
         <div class="official-penalty-item">
           <span><b>${esc(p.driver)}</b>: ${typeStr}</span>
-          <button data-remove-penalty="${p.id}" title="Remover punição" aria-label="Remover punição de ${esc(p.driver)}">✕</button>
+          <button data-remove-penalty="${p.id}" title="${t('off.removePen')}" aria-label="${esc(t('off.removePenFor', { name: p.driver }))}">✕</button>
         </div>
       `;
     }).join('');
@@ -236,12 +237,12 @@ export const OfficialResults = (function() {
     if (!orig || orig >= 9999) return `<span class="small">—</span> → <b>P${d.finalPos}</b>`;
     const delta = orig - d.finalPos;
     let mark, color, word;
-    if (delta > 0)      { mark = `▲${delta}`; color = 'var(--green)';  word = `subiu ${delta} posi${delta > 1 ? "ções" : "ção"}`; }
-    else if (delta < 0) { mark = `▼${-delta}`; color = 'var(--danger)'; word = `caiu ${-delta} posi${-delta > 1 ? "ções" : "ção"}`; }
-    else                { mark = '=';          color = 'var(--muted)';  word = 'manteve a posição'; }
+    if (delta > 0)      { mark = `▲${delta}`; color = 'var(--green)';  word = tn('off.up', delta, { n: delta }); }
+    else if (delta < 0) { mark = `▼${-delta}`; color = 'var(--danger)'; word = tn('off.down', -delta, { n: -delta }); }
+    else                { mark = '=';          color = 'var(--muted)';  word = t('off.same'); }
     return `<span style="color:var(--muted);">P${orig}</span> <span aria-hidden="true">→</span> <b>P${d.finalPos}</b> ` +
       `<span style="color:${color};font-weight:700;" aria-hidden="true">${mark}</span>` +
-      `<span class="sr-only">, de P${orig} para P${d.finalPos}: ${word}</span>`;
+      `<span class="sr-only">${t('off.srChange', { orig, final: d.finalPos, word })}</span>`;
   }
 
   function renderTable() {
@@ -254,7 +255,7 @@ export const OfficialResults = (function() {
       if (d.isFastestLap && fastestLapPoint) penStr.push(`<span class="txt-purple">⭐ VL</span>`);
 
       const posClass = d.finalPos === 1 ? 'p1' : (d.finalPos === 2 ? 'p2' : (d.finalPos === 3 ? 'p3' : ''));
-      const finalTimeStr = d.finalTime !== null ? fmtLapTime(d.finalTime) : '<span class="small" title="Sem tempo oficial de chegada neste log">—</span>';
+      const finalTimeStr = d.finalTime !== null ? fmtLapTime(d.finalTime) : `<span class="small" title="${t('off.noFinish')}">—</span>`;
       const changed = (d.originalPos !== d.finalPos) || d.timePenalty > 0 || d.posPenalty > 0;
 
       return `

@@ -6,20 +6,21 @@
 import { SEVERITY_THRESHOLDS } from '../../config.js';
 import { severityClass, severityLabel } from '../../core/incidents.js';
 import { text } from '../../utils/dom.js';
+import { t, tn } from '../../i18n/index.js';
 import { esc, fmtRaceClock } from '../../utils/format.js';
 import { openSeverityModal } from '../modals/severity.js';
 
 export function buildIncidentTimeline(s, incidents, activeLap){
   const wrap = document.createElement('div');
   wrap.className = 'chartCard incTimelineWrap';
-  wrap.innerHTML = '<div class="chartTitle">📊 Incidentes por volta</div>';
+  wrap.innerHTML = '<div class="chartTitle">' + t('inc.byLap') + '</div>';
   const withLap = incidents.filter(i=>i.lap!==null && i.lap!==undefined);
   if (!withLap.length){
     const msg = incidents.length === 0
-      ? 'Nenhum incidente atende aos filtros atuais.'
+      ? t('inc.noMatch')
       : (incidents.length === s.incidents.length
-          ? 'Não foi possível estimar a volta dos incidentes desta sessão.'
-          : 'Nenhum incidente dos filtros atuais tem volta identificada.');
+          ? t('inc.noLapEstimate')
+          : t('inc.noLapIdentified'));
     wrap.innerHTML += `<div class="empty">${msg}</div>`;
     return wrap;
   }
@@ -47,18 +48,18 @@ export function buildIncidentTimeline(s, incidents, activeLap){
     if (info.moderado) segs.push(`<div class="seg seg-moderado" style="flex:${info.moderado}"></div>`);
     if (info.leve) segs.push(`<div class="seg seg-leve" style="flex:${info.leve}"></div>`);
     bar.innerHTML = `<div class="incTimelineBarInner" style="height:${heightPct}%;">${segs.join('')}</div>`;
-    bar.setAttribute('data-tooltip', `Volta ${l}: ${info.total} incidente(s)\n${info.grave} grave · ${info.moderado} moderado · ${info.leve} leve`);
+    bar.setAttribute('data-tooltip', `${t('inc.lapTip', { n: l, total: info.total })}\n${info.grave} ${t('sev.grave')} · ${info.moderado} ${t('sev.moderado')} · ${info.leve} ${t('sev.leve')}`);
     track.appendChild(bar);
   }
   wrap.appendChild(track);
   const labels = document.createElement('div');
   labels.className = 'incTimelineLabels';
-  labels.innerHTML = `<span>Volta ${minLap} (início)</span><span>Volta ${maxLap} (fim)</span>`;
+  labels.innerHTML = `<span>${t('inc.lapStart', { n: minLap })}</span><span>${t('inc.lapEnd', { n: maxLap })}</span>`;
   wrap.appendChild(labels);
   const hint = document.createElement('span');
   hint.className = 'hint';
   hint.style.cssText = 'display:block;margin-top:8px;';
-  hint.textContent = 'O gráfico reflete os filtros ativos. Clique em uma volta para filtrar a tabela abaixo.';
+  hint.textContent = t('inc.timelineHint');
   wrap.appendChild(hint);
   return wrap;
 }
@@ -66,7 +67,7 @@ export function buildIncidentTimeline(s, incidents, activeLap){
 export function renderIncidents(s){
   const wrap = document.createElement('div');
   if (!s.incidents.length){
-    wrap.innerHTML = '<div class="empty">Nenhum incidente registrado nesta sessão. 🎉</div>';
+    wrap.innerHTML = '<div class="empty">' + t('inc.none') + '</div>';
     return wrap;
   }
 
@@ -84,12 +85,12 @@ export function renderIncidents(s){
   const stats = document.createElement('div');
   stats.className='statGrid';
   stats.innerHTML = `
-    <div class="statCard danger"><div class="label">Graves (≥${th.grave.toFixed(2)}) <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${graves}</div></div>
-    <div class="statCard warn"><div class="label">Moderados <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${moderados}</div></div>
-    <div class="statCard ok"><div class="label">Leves <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${leves}</div></div>
-    <div class="statCard"><div class="label">Veículo x Veículo</div><div class="value">${veiculoVeiculo}</div></div>
-    <div class="statCard"><div class="label">Contato c/ pista</div><div class="value">${contatoPista}</div></div>
-    <div class="statCard"><div class="label">Piloto mais envolvido</div><div class="value" style="font-size:15px">${pilotoTop ? esc(pilotoTop[0])+' ('+pilotoTop[1]+')' : '-'}</div></div>
+    <div class="statCard danger"><div class="label">${t('inc.stat.grave')} (≥${th.grave.toFixed(2)}) <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${graves}</div></div>
+    <div class="statCard warn"><div class="label">${t('inc.stat.moderado')} <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${moderados}</div></div>
+    <div class="statCard ok"><div class="label">${t('inc.stat.leve')} <button class="pencilBtn" data-edit-severity>✎</button></div><div class="value">${leves}</div></div>
+    <div class="statCard"><div class="label">${t('inc.stat.vehicle')}</div><div class="value">${veiculoVeiculo}</div></div>
+    <div class="statCard"><div class="label">${t('inc.stat.track')}</div><div class="value">${contatoPista}</div></div>
+    <div class="statCard"><div class="label">${t('inc.stat.top')}</div><div class="value" style="font-size:15px">${pilotoTop ? esc(pilotoTop[0])+' ('+pilotoTop[1]+')' : '-'}</div></div>
   `;
   stats.querySelectorAll('[data-edit-severity]').forEach(btn=>{
     btn.addEventListener('click', (e)=>{ e.stopPropagation(); openSeverityModal(); });
@@ -111,18 +112,18 @@ export function renderIncidents(s){
   if (topClashes.length > 0) {
     const clashCard = document.createElement('div');
     clashCard.className = 'chartCard';
-    clashCard.innerHTML = `<div class="chartTitle">💥 Matriz de Conflitos (Top 5 pares)</div>
-      <span class="hint" style="display:block;margin-bottom:12px;">Pares de pilotos com mais contatos de "veículo x veículo".</span>`;
+    clashCard.innerHTML = `<div class="chartTitle">${t('inc.clash')}</div>
+      <span class="hint" style="display:block;margin-bottom:12px;">${t('inc.clashHint')}</span>`;
     
     const clashTable = document.createElement('table');
     clashTable.className = 'incTable';
-    clashTable.innerHTML = `<thead><tr><th>Confronto</th><th>Contatos</th><th>Pior Severidade</th></tr></thead>`;
+    clashTable.innerHTML = `<thead><tr><th>${t('inc.th.clash')}</th><th>${t('inc.th.contacts')}</th><th>${t('inc.th.worst')}</th></tr></thead>`;
     const tbodyC = document.createElement('tbody');
     topClashes.forEach(c => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><b>${esc(c.a)}</b> <span class="txt-muted">vs</span> <b>${esc(c.b)}</b></td>
-        <td><span class="lapPill">${c.count} toque${c.count > 1 ? 's' : ''}</span></td>
+        <td><span class="lapPill">${c.count} ${tn('inc.touch', c.count)}</span></td>
         <td><span class="sevPill ${severityClass(c.severity)}">${c.severity.toFixed(2)} · ${severityLabel(c.severity)}</span></td>
       `;
       tbodyC.appendChild(tr);
@@ -141,27 +142,27 @@ export function renderIncidents(s){
   const filters = document.createElement('div');
   filters.className='incFilters';
   filters.innerHTML = `
-    <input type="text" id="incSearch" placeholder="Buscar por piloto, alvo..." style="flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:2px;font-size:13px;">
+    <input type="text" id="incSearch" placeholder="${t('inc.search')}" style="flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:2px;font-size:13px;">
     <div class="grp">
-      <span class="lbl">Severidade</span>
-      <div class="chipToggle active" data-sev="all">Todas</div>
-      <div class="chipToggle" data-sev="grave">Graves</div>
-      <div class="chipToggle" data-sev="moderado">Moderados</div>
-      <div class="chipToggle" data-sev="leve">Leves</div>
+      <span class="lbl">${t('inc.sev')}</span>
+      <div class="chipToggle active" data-sev="all">${t('inc.f.all')}</div>
+      <div class="chipToggle" data-sev="grave">${t('inc.chip.grave')}</div>
+      <div class="chipToggle" data-sev="moderado">${t('inc.chip.moderado')}</div>
+      <div class="chipToggle" data-sev="leve">${t('inc.chip.leve')}</div>
     </div>
-    <button class="sortBtn" id="incResetFilters" data-tooltip="Limpar todos os filtros">↺ Limpar filtros</button>
+    <button class="sortBtn" id="incResetFilters" data-tooltip="${t('inc.resetTip')}">${t('inc.reset')}</button>
     <div class="grp">
-      <span class="lbl">Tipo</span>
-      <div class="chipToggle active" data-type="all">Todos</div>
-      <div class="chipToggle" data-type="vehicle">Veículo x Veículo</div>
-      <div class="chipToggle" data-type="track">Contato c/ pista</div>
+      <span class="lbl">${t('inc.type')}</span>
+      <div class="chipToggle active" data-type="all">${t('inc.f.allType')}</div>
+      <div class="chipToggle" data-type="vehicle">${t('inc.chip.vehicle')}</div>
+      <div class="chipToggle" data-type="track">${t('inc.chip.track')}</div>
     </div>
     <select class="driverFilterSelect" id="incDriverFilter">
-      <option value="all">Todos os pilotos</option>
+      <option value="all">${t('common.allDrivers')}</option>
       ${driversWithIncidents.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}
     </select>
-    <button class="sortBtn active" id="sortEt">⏱ Por tempo</button>
-    <button class="sortBtn" id="sortSev">🔺 Por severidade</button>
+    <button class="sortBtn active" id="sortEt">${t('inc.sortTime')}</button>
+    <button class="sortBtn" id="sortSev">${t('inc.sortSev')}</button>
   `;
   wrap.appendChild(filters);
 
@@ -202,26 +203,26 @@ export function renderIncidents(s){
     const timelineIncidents = getFilteredIncidents(false);
     renderTimelineInto(timelineContainer, timelineIncidents, lapFilter);
     countEl.textContent = lapFilter==='all'
-      ? `${list.length} de ${s.incidents.length} incidentes exibidos`
-      : `${list.length} de ${s.incidents.length} incidentes exibidos · filtrando pela Volta ${lapFilter}`;
+      ? tn('inc.shown', list.length, { total: s.incidents.length })
+      : `${tn('inc.shown', list.length, { total: s.incidents.length })} · ${t('inc.filteringLap', { n: lapFilter })}`;
     if (!list.length){
-      tableWrap.innerHTML = '<div class="empty">Nenhum incidente encontrado com esses filtros.</div>';
+      tableWrap.innerHTML = '<div class="empty">' + t('inc.noFilterMatch') + '</div>';
       return;
     }
     const table = document.createElement('table');
     table.className='incTable';
-    table.innerHTML = `<thead><tr><th>Tempo</th><th>Volta</th><th>Piloto</th><th>Tipo</th><th>Envolvido / Objeto</th><th>Severidade</th></tr></thead>`;
+    table.innerHTML = `<thead><tr><th>${t('inc.th.time')}</th><th>${t('inc.th.lap')}</th><th>${t('inc.th.driver')}</th><th>${t('inc.th.type')}</th><th>${t('inc.th.target')}</th><th>${t('inc.th.sev')}</th></tr></thead>`;
     const tbody = document.createElement('tbody');
     list.forEach(i=>{
       const tr = document.createElement('tr');
       const typeHtml = i.isVehicle
-        ? `<span class="typePill">🚗 Veículo x Veículo</span>`
-        : `<span class="typePill track">🧱 Contato c/ pista</span>`;
+        ? `<span class="typePill">${t('inc.pill.vehicle')}</span>`
+        : `<span class="typePill track">${t('inc.pill.track')}</span>`;
       const lapHtml = i.lap ? `<span class="lapPill">V${i.lap}</span>` : '<span class="small">-</span>';
       tr.innerHTML = `
         <td>${fmtRaceClock(i.et)}</td>
         <td>${lapHtml}</td>
-        <td>${i.driver ? esc(i.driver) : '<span class="small">desconhecido</span>'}</td>
+        <td>${i.driver ? esc(i.driver) : '<span class="small">' + t('inc.unknown') + '</span>'}</td>
         <td>${typeHtml}</td>
         <td>${esc(i.targetLabel)}</td>
         <td><span class="sevPill ${severityClass(i.severity)}">${i.severity.toFixed(2)} · ${severityLabel(i.severity)}</span></td>

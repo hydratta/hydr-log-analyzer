@@ -327,3 +327,21 @@
 .txt-green { color: var(--green); }
 .txt-purple { color: var(--purple); }
 .txt-blue { color: var(--blue); }
+
+/* ── Botão de troca de idioma (pt-BR / en) ── */
+.langToggle {
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  padding: 9px 16px;
+  font-size: var(--fluid-small);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--btn-transition);
+}
+.langToggle:hover, .langToggle:focus-visible { color: var(--accent-light); border-color: var(--accent); background: var(--card); }
+/* Na tela inicial, o botão fica no canto superior direito do cartão */
+.uploadBox > .langToggle { position: absolute; top: 12px; right: 12px; }

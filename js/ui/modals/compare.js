@@ -10,6 +10,7 @@ import { state } from '../../state.js';
 import { esc, fmtLapTime } from '../../utils/format.js';
 import { compareModalControls, compareModalGrid, compareModalOverlay, compareModalSubtitle } from '../refs.js';
 import { aidsBadgesHtml } from '../tables/laps.js';
+import { t } from '../../i18n/index.js';
 
 export function openCompareModal(s){
   state.compareSession = s;
@@ -102,15 +103,15 @@ export function buildCompareColumn(d, other, s){
   col.appendChild(row('Posição final', d.position && d.position !== 9999 ? d.position : null, other.position && other.position !== 9999 ? other.position : null, v => 'P' + v, true));
   col.appendChild(row('Grid', parseInt(d.gridPos,10) || null, parseInt(other.gridPos,10) || null, v => 'P' + v, true));
   col.appendChild(row('Status', d.status, other.status, v => v));
-  col.appendChild(row('Voltas', parseInt(d.lapsCount,10) || d.laps.length, parseInt(other.lapsCount,10) || other.laps.length, v => String(v), false));
+  col.appendChild(row(t('common.laps'), parseInt(d.lapsCount,10) || d.laps.length, parseInt(other.lapsCount,10) || other.laps.length, v => String(v), false));
 
   // Ritmo
   col.appendChild(sectionTitle('Ritmo'));
-  col.appendChild(row('Melhor volta', bestLapA, bestLapB, v => fmtLapTime(v), true));
+  col.appendChild(row(t('common.bestLap'), bestLapA, bestLapB, v => fmtLapTime(v), true));
   col.appendChild(row('Pace médio', paceA, paceB, v => fmtLapTime(v), true));
-  col.appendChild(row('Tempo total', totalA || null, totalB || null, v => fmtLapTime(v), true));
+  col.appendChild(row(t('cmp.total'), totalA || null, totalB || null, v => fmtLapTime(v), true));
   col.appendChild(row('Consistência', consA ? consA.pct : null, consB ? consB.pct : null, v => v.toFixed(1) + '%', false));
-  col.appendChild(row('Voltas em P1', ledA, ledB, v => String(v), false));
+  col.appendChild(row(t('cmp.ledP1'), ledA, ledB, v => String(v), false));
 
   // Pits
   col.appendChild(sectionTitle('Pits'));

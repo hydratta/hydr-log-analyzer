@@ -5,6 +5,7 @@
 
 import { driverColorAt } from '../config.js';
 import { text } from '../utils/dom.js';
+import { t, tn } from '../i18n/index.js';
 import { esc } from '../utils/format.js';
 import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
 
@@ -14,7 +15,7 @@ export function renderFuelChart(s){
   const card = document.createElement('div');
   card.className = 'chartCard';
   if (!withFuel.length){
-    card.innerHTML = '<div class="chartTitle">⛽ Nível de combustível</div><div class="empty">Sem dados de combustível.</div>';
+    card.innerHTML = '<div class="chartTitle">' + t('fuel.title') + '</div><div class="empty">' + t('fuel.none') + '</div>';
     wrap.appendChild(card); return wrap;
   }
   const maxLap = Math.max(...withFuel.map(d=> Math.max(0, ...d.laps.map(l=>parseInt(l.num,10)||0))));
@@ -30,14 +31,14 @@ export function renderFuelChart(s){
   const controls = document.createElement('div');
   controls.className='gapsControls';
   controls.innerHTML = `
-    <div class="grp"><span class="lbl">Voltas</span>
+    <div class="grp"><span class="lbl">${t('common.laps')}</span>
       <input type="number" id="fuelFrom" min="1" max="${maxLap}" value="1">
-      <span class="small">até</span>
+      <span class="small">${t('common.to')}</span>
       <input type="number" id="fuelTo" min="1" max="${maxLap}" value="${maxLap}">
     </div>
     <div class="grp">
-      <button class="sortBtn" id="fuelShowAll">Mostrar todos</button>
-      <button class="sortBtn" id="fuelHideAll">Ocultar todos</button>
+      <button class="sortBtn" id="fuelShowAll">${t('common.showAll')}</button>
+      <button class="sortBtn" id="fuelHideAll">${t('common.hideAll')}</button>
     </div>
   `;
   card.appendChild(controls);
@@ -45,7 +46,7 @@ export function renderFuelChart(s){
   const hint = document.createElement('span');
   hint.className='hint';
   hint.style.cssText = 'display:block;margin:10px 0 12px;';
-  hint.textContent = 'Percentual do tanque ao final de cada volta. Passe o mouse na vertical para ver o combustível de todos os pilotos na volta.';
+  hint.textContent = t('fuel.hint');
   card.appendChild(hint);
   
   const chartWrap = document.createElement('div');
@@ -63,9 +64,9 @@ export function renderFuelChart(s){
 
   function draw(){
     const f = parseInt(controls.querySelector('#fuelFrom').value, 10);
-    const t = parseInt(controls.querySelector('#fuelTo').value, 10);
+    const tFim = parseInt(controls.querySelector('#fuelTo').value, 10);
     const lapFrom = Math.max(1, isNaN(f)?1:f);
-    const lapTo = Math.min(maxLap, isNaN(t)?maxLap:Math.max(lapFrom, t));
+    const lapTo = Math.min(maxLap, isNaN(tFim)?maxLap:Math.max(lapFrom, tFim));
     const series = seriesFull.map(ser=>({name: ser.name, color: ser.color, points: ser.points.filter(p=>p.lap>=lapFrom && p.lap<=lapTo)}));
 
     const W=920, H=400, padL=56, padR=20, padT=20, padB=45;

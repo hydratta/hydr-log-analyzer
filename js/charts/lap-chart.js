@@ -6,6 +6,7 @@
 import { driverColorAt } from '../config.js';
 import { parseLapSeconds } from '../core/statistics.js';
 import { text } from '../utils/dom.js';
+import { t } from '../i18n/index.js';
 import { esc, fmtLapTime } from '../utils/format.js';
 import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
 
@@ -15,7 +16,7 @@ export function renderLapChart(s){
   const card = document.createElement('div');
   card.className='chartCard';
   if (!withLaps.length){
-    card.innerHTML = '<div class="chartTitle">⏱️ Tempo de volta</div><div class="empty">Sem voltas.</div>';
+    card.innerHTML = '<div class="chartTitle">' + t('lap.title') + '</div><div class="empty">' + t('common.noLaps') + '</div>';
     wrap.appendChild(card); return wrap;
   }
   const maxLap = Math.max(...withLaps.map(d=> Math.max(0, ...d.laps.map(l=>parseInt(l.num,10)||0))));
@@ -51,25 +52,25 @@ export function renderLapChart(s){
   const controls = document.createElement('div');
   controls.className='gapsControls';
   controls.innerHTML = `
-    <div class="grp"><span class="lbl">Voltas</span>
+    <div class="grp"><span class="lbl">${t('common.laps')}</span>
       <input type="number" id="lapCFrom" min="1" max="${maxLap}" value="1">
-      <span class="small">até</span>
+      <span class="small">${t('common.to')}</span>
       <input type="number" id="lapCTo" min="1" max="${maxLap}" value="${maxLap}">
     </div>
-    <div class="grp"><span class="lbl">Escala Y</span>
-      <label class="gapsCheckLabel"><input type="checkbox" id="lapCAuto" checked> Automática (P95)</label>
-      <input type="number" id="lapCYMax" min="1" step="0.5" placeholder="máx (s)" disabled>
+    <div class="grp"><span class="lbl">${t('lap.yScale')}</span>
+      <label class="gapsCheckLabel"><input type="checkbox" id="lapCAuto" checked> ${t('lap.autoP95')}</label>
+      <input type="number" id="lapCYMax" min="1" step="0.5" placeholder="${t('lap.yMaxPh')}" disabled>
     </div>
     <div class="grp">
-      <button class="sortBtn" id="lapCShowAll">Mostrar todos</button>
-      <button class="sortBtn" id="lapCHideAll">Ocultar todos</button>
+      <button class="sortBtn" id="lapCShowAll">${t('common.showAll')}</button>
+      <button class="sortBtn" id="lapCHideAll">${t('common.hideAll')}</button>
     </div>
   `;
   card.appendChild(controls);
   const hint = document.createElement('span');
   hint.className='hint';
   hint.style.cssText = 'display:block;margin:10px 0 12px;';
-  hint.textContent = 'Passe o mouse pela vertical para ver o tempo de todos os pilotos na volta. ◯ marcam pit stops.';
+  hint.textContent = t('lap.hint');
   card.appendChild(hint);
   const chartWrap = document.createElement('div');
   chartWrap.className='gapsChartWrap';

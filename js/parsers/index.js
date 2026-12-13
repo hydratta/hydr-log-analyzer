@@ -4,6 +4,8 @@
    Para suportar um novo jogo: criar js/parsers/<jogo>/index.js e registrá-lo em main.js.
    ═══════════════════════════════════════════════════════════════════ */
 
+import { t } from '../i18n/index.js';
+
 const parsers = [];
 
 /** Registra um parser de jogo. A ordem de registro define a prioridade. */
@@ -30,7 +32,7 @@ export async function parseLog(file, fileName = file.name){
   const buffer = await file.arrayBuffer();
   const probe = new TextDecoder('utf-8').decode(buffer);
   const parser = detectGame(probe, fileName);
-  if (!parser) throw new Error('Formato não reconhecido. Use um log .xml do rFactor 1 (com <rFactorXML> e <RaceResults>).');
+  if (!parser) throw new Error(t('err.format'));
   const text = typeof parser.decode === 'function' ? parser.decode(buffer) : probe;
   return parser.parse(text, fileName);
 }

@@ -5,6 +5,7 @@
 
 import { driverColorAt } from '../config.js';
 import { parseLapSeconds } from '../core/statistics.js';
+import { t } from '../i18n/index.js';
 import { text } from '../utils/dom.js';
 import { esc } from '../utils/format.js';
 import { posicionarTooltip, tooltipVoltaHtml } from './tooltip.js';
@@ -15,7 +16,7 @@ export function renderRaceGaps(s){
   const card = document.createElement('div');
   card.className='chartCard';
   if (!withLaps.length){
-    card.innerHTML = '<div class="chartTitle">📊 Progresso da corrida</div><div class="empty">Sem voltas.</div>';
+    card.innerHTML = '<div class="chartTitle">' + t('gaps.title') + '</div><div class="empty">' + t('common.noLaps') + '</div>';
     wrap.appendChild(card); return wrap;
   }
   const maxLap = Math.max(...withLaps.map(d=> Math.max(0, ...d.laps.map(l=>parseInt(l.num,10)||0))));
@@ -54,22 +55,22 @@ export function renderRaceGaps(s){
   const controls = document.createElement('div');
   controls.className='gapsControls';
   controls.innerHTML = `
-    <div class="grp"><span class="lbl">Visualização</span>
-      <button class="sortBtn active" id="gapsModePos">📊 Posição</button>
-      <button class="sortBtn" id="gapsModeGap">⏱️ Gap em tempo</button>
+    <div class="grp"><span class="lbl">${t('gaps.view')}</span>
+      <button class="sortBtn active" id="gapsModePos">${t('gaps.modePos')}</button>
+      <button class="sortBtn" id="gapsModeGap">${t('gaps.modeGap')}</button>
     </div>
-    <div class="grp"><span class="lbl">Voltas</span>
+    <div class="grp"><span class="lbl">${t('common.laps')}</span>
       <input type="number" id="gapsLapFrom" min="1" max="${maxLap}" value="1">
-      <span class="small">até</span>
+      <span class="small">${t('common.to')}</span>
       <input type="number" id="gapsLapTo" min="1" max="${maxLap}" value="${maxLap}">
     </div>
-    <div class="grp" id="gapsYScaleGrp" style="display:none;"><span class="lbl">Escala Y</span>
-      <label class="gapsCheckLabel"><input type="checkbox" id="gapsAutoScale" checked> Auto</label>
-      <input type="number" id="gapsYMax" min="1" step="1" placeholder="máx (s)" disabled>
+    <div class="grp" id="gapsYScaleGrp" style="display:none;"><span class="lbl">${t('lap.yScale')}</span>
+      <label class="gapsCheckLabel"><input type="checkbox" id="gapsAutoScale" checked> ${t('gaps.auto')}</label>
+      <input type="number" id="gapsYMax" min="1" step="1" placeholder="${t('lap.yMaxPh')}" disabled>
     </div>
     <div class="grp">
-      <button class="sortBtn" id="gapsShowAll">Mostrar todos</button>
-      <button class="sortBtn" id="gapsHideAll">Ocultar todos</button>
+      <button class="sortBtn" id="gapsShowAll">${t('common.showAll')}</button>
+      <button class="sortBtn" id="gapsHideAll">${t('common.hideAll')}</button>
     </div>
   `;
   card.appendChild(controls);
@@ -96,8 +97,8 @@ export function renderRaceGaps(s){
   function draw(){
     const seriesFull = mode==='pos' ? posSeriesFull : gapSeriesFull;
     hint.innerHTML = mode==='pos'
-      ? 'Posição de cada piloto ao final de cada volta. Passe o mouse na vertical para ver o pelotão.'
-      : 'Tempo acumulado comparado ao líder. Passe o mouse na vertical para ver o gap de todos.';
+      ? t('gaps.hintPos')
+      : t('gaps.hintGap');
     controls.querySelector('#gapsYScaleGrp').style.display = mode==='gap' ? 'flex' : 'none';
     
     const lapFromInput = parseInt(controls.querySelector('#gapsLapFrom')?.value, 10);

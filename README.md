@@ -44,6 +44,10 @@ Os logs ficam na pasta do jogo: `UserData\LOG\Results\`.
 - **Acentos:** nomes e mensagens com acentos aparecem certinho, mesmo nos logs com a codificação antiga do rFactor.
 - **Configurações do servidor:** falha mecânica, dano, consumo, pneus e setup fixo aparecem no topo, para você saber as regras da corrida.
 
+## Idioma 🌐
+
+O site está em **português (Brasil)** e em **inglês**. Ele escolhe sozinho o idioma do seu navegador (se o navegador estiver em português, mostra português; em qualquer outro idioma, mostra inglês). Para trocar, é só clicar no botão **🌐 English** / **🌐 Português** (fica na tela inicial e no topo). A sua escolha fica salva no navegador.
+
 ## Problemas comuns
 
 - **"Nenhuma sessão encontrada":** confira se o arquivo é do rFactor 1 e se é um `.xml` da pasta `Results`.

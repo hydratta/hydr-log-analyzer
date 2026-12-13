@@ -7,6 +7,7 @@ import { isSupportDriver } from '../../core/classification.js';
 import { generateSessionSummary } from '../../core/summary.js';
 import { abrirOverlay, fecharOverlay } from '../a11y.js';
 import { summaryModalBody, summaryModalOverlay, summaryModalSubtitle, summaryModalTitle } from '../refs.js';
+import { t } from '../../i18n/index.js';
 
 export function openSummaryModal(s){
   const isRetired = d => /dnf|dq|dsq/i.test(d.status || '');
@@ -15,7 +16,7 @@ export function openSummaryModal(s){
   const competidores = s.drivers.filter(d => !isSupportDriver(d) && !isRetired(d));
   const excluded = new Set([...suportes, ...retirantes].map(d => d.name));
 
-  summaryModalTitle.textContent = '📋 Resumo — ' + s.label;
+  summaryModalTitle.textContent = '📋 ' + t('sum.modalTitle') + ' — ' + s.label;
   const parts = [];
   if (competidores.length) parts.push(competidores.length + ' finalizadores');
   if (retirantes.length)   parts.push(retirantes.length + ' abandonos');
@@ -41,7 +42,7 @@ export function openSummaryModal(s){
   const body = document.createElement('div'); body.className = 'summaryFilterBody';
   const actions = document.createElement('div'); actions.className = 'summaryFilterActions';
   const btnAll = document.createElement('button'); btnAll.className = 'sortBtn'; btnAll.textContent = '✓ Todos';
-  const btnNone = document.createElement('button'); btnNone.className = 'sortBtn'; btnNone.textContent = '✗ Nenhum';
+  const btnNone = document.createElement('button'); btnNone.className = 'sortBtn'; btnNone.textContent = t('sum.none');
   const btnFinishers = document.createElement('button'); btnFinishers.className = 'sortBtn'; btnFinishers.textContent = '🏁 Só finalizadores';
   actions.appendChild(btnAll); actions.appendChild(btnNone);
   if (suportes.length || retirantes.length) actions.appendChild(btnFinishers);
@@ -104,7 +105,7 @@ export function openSummaryModal(s){
   function drawInsights(){
     const insights = generateSessionSummary(s, excluded);
     listWrap.innerHTML = '';
-    if (!insights.length){ listWrap.innerHTML = '<div class="summaryEmpty">Não há dados suficientes com os pilotos selecionados.</div>'; return; }
+    if (!insights.length){ listWrap.innerHTML = '<div class="summaryEmpty">' + t('sum.noData') + '</div>'; return; }
     const list = document.createElement('div'); list.className = 'summaryList';
     insights.forEach(ins => {
       const item = document.createElement('div');
